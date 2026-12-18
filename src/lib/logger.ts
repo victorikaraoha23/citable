@@ -8,7 +8,7 @@ const LEVELS: Record<string, number> = {
 };
 
 function shouldLog(level: string): boolean {
-  return LEVELS[level] ?? 20 >= LEVELS[LOG_LEVEL] ?? 20;
+  return (LEVELS[level] ?? 20) >= (LEVELS[LOG_LEVEL as keyof typeof LEVELS] ?? 20);
 }
 
 export interface LogContext {
