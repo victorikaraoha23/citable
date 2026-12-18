@@ -54,7 +54,7 @@ export function ThemeProvider({
 
 const themeContext = React.createContext<{
   theme: "light" | "dark" | "system";
-  toggle: (t: "light" | "dark" | "system") => void;
+  toggle: (_: "light" | "dark" | "system") => void;
 }>({ theme: "system" as "light" | "dark" | "system", toggle: () => {} });
 
 export function useThemeContext() {
