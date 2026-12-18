@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface Brief {
   periodStart: string;
@@ -167,10 +168,8 @@ export default function BriefPage() {
 
                     {brief.topQuestions.length > 0 && (
                       <Card>
-                        <CardHeader>
-                          <CardTitle className="text-sm">Top questions this week</CardTitle>
-                        </CardHeader>
-                        <CardContent className="pt-0">
+                        <CardContent className="p-5">
+                          <h3 className="text-sm font-semibold text-foreground mb-3">Top questions this week</h3>
                           <ul className="space-y-2">
                             {brief.topQuestions.map((q, i) => (
                               <li key={i} className="flex justify-between py-2 border-b border-border last:border-0">
@@ -184,8 +183,8 @@ export default function BriefPage() {
                     )}
 
                     <div className="mt-4 text-xs text-muted-foreground">
-                      Period:{' '}
-                      {new Date(brief.periodStart).toLocaleDateString()} —{' '}
+                      Period:{" "}
+                      {new Date(brief.periodStart).toLocaleDateString()} —{" "}
                       {new Date(brief.periodEnd).toLocaleDateString()}
                     </div>
                   </>

@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { navLinks, features, pricingTiers } from "@/components/landing-data";
 
 export default function LandingPage() {
