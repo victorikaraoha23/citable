@@ -12,21 +12,25 @@ export const features = [
     name: "Citations on every answer",
     description:
       "See exactly which document chunk supports each claim. No black-box answers.",
+    icon: "📎",
   },
   {
     name: "Gap detection",
     description:
       "When the bot isn't sure, it flags the gap and drafts the missing doc for you.",
+    icon: "⚠️",
   },
   {
     name: "Self-improving knowledge base",
     description:
       "Every approved draft becomes a source document, so the bot gets smarter over time.",
+    icon: "📈",
   },
   {
     name: "Weekly gap brief",
     description:
       "A summary of what your team asked, what was missing, and what you added.",
+    icon: "📋",
   },
 ] as const;
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 const quickLinks = [
@@ -16,9 +17,9 @@ export default function DashboardHome() {
   const pathname = usePathname();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold">Dashboard</h1>
+        <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
         <p className="text-muted-foreground mt-1">
           Monitor gaps, review drafts, and manage your knowledge base.
         </p>
@@ -32,21 +33,21 @@ export default function DashboardHome() {
               key={link.name}
               href={link.href}
               className={cn(
-                "flex flex-col items-center gap-2 rounded-xl border p-4 text-center hover:border-indigo-200 transition-colors",
+                "flex flex-col items-center gap-2 rounded-xl border p-4 text-center hover:border-primary/50 transition-colors",
                 isActive
-                  ? "border-indigo-600 bg-indigo-50"
-                  : "border-input bg-background hover:bg-white"
+                  ? "border-primary bg-primary/5"
+                  : "border-input bg-background hover:bg-muted"
               )}
             >
               <span className="text-2xl">{link.icon}</span>
-              <span className="text-sm font-medium">{link.name}</span>
+              <span className="text-sm font-medium text-foreground">{link.name}</span>
             </Link>
           );
         })}
       </div>
 
-      <div className="rounded-xl border border-input bg-background p-6">
-        <h2 className="text-lg font-semibold mb-4">Quick actions</h2>
+      <div className="rounded-xl border border-input bg-card p-6">
+        <h2 className="text-lg font-semibold mb-4 text-foreground">Quick actions</h2>
         <div className="flex gap-3">
           <Button asChild>
             <Link href="/dashboard/sources">Add a source</Link>

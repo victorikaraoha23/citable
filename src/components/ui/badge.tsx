@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 export interface BadgeProps
   extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: "default" | "secondary" | "destructive" | "outline";
+  variant?: "default" | "secondary" | "destructive" | "outline" | "success" | "warning";
 }
 
 export const Badge = React.forwardRef<
@@ -15,15 +15,16 @@ export const Badge = React.forwardRef<
   const variants = {
     default: "bg-primary text-primary-foreground",
     secondary: "bg-secondary text-secondary-foreground",
-    destructive:
-      "bg-destructive text-destructive-foreground",
+    destructive: "bg-destructive text-destructive-foreground",
     outline: "border border-input",
+    success: "bg-emerald-500/10 text-emerald-700 border border-emerald-200/50 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/30",
+    warning: "bg-amber-500/10 text-amber-700 border border-amber-200/50 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30",
   };
   return (
     <div
       ref={ref}
       className={cn(
-        "rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+        "rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors",
         variants[variant],
         className
       )}

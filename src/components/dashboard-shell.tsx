@@ -1,5 +1,6 @@
 "use client";
 
+import { PropsWithChildren } from "react";
 import { Sidebar } from "@/components/sidebar";
 import { TopNav } from "@/components/top-nav";
 
@@ -14,7 +15,7 @@ export function DashboardShell({ title, children }: DashboardShellProps) {
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
         <TopNav title={title} />
-        <main className="flex-1 overflow-y-auto bg-[#F7F6F2] p-6">
+        <main className="flex-1 overflow-y-auto bg-background p-6">
           <div className="max-w-7xl mx-auto">{children}</div>
         </main>
       </div>
