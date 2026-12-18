@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
-const mockPdfParse = vi.fn();
+const mockPdfParse = vi.hoisted(() => vi.fn());
+
 vi.mock("pdf-parse", () => ({
   default: mockPdfParse,
 }));
