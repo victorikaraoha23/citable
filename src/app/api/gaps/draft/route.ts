@@ -7,10 +7,7 @@ import { generateDraft } from "@/lib/llm/draft";
 import { getDb, gap, draft } from "@/lib/db";
 import { eq } from "drizzle-orm";
 
-export async function POST(
-  req: Request,
-  { params }: { params: { gapId: string } }
-): Promise<Response> {
+export async function POST(req: Request): Promise<Response> {
   try {
     const authHeader = req.headers.get("authorization");
     if (!authHeader?.startsWith("Bearer ")) {
@@ -23,10 +20,18 @@ export async function POST(
     const token = authHeader.substring(7);
     await verifyToken(token);
 
+    const { gapId } = await req.json();
+    if (!gapId) {
+      return NextResponse.json(
+        { error: { code: "VALIDATION_ERROR", message: "gapId is required" } },
+        { status: 400 }
+      );
+    }
+
     const [existing] = await getDb()
       .select()
       .from(gap)
-      .where(eq(gap.id, params.gapId));
+      .where(eq(gap.id, gapId));
 
     if (!existing) {
       return NextResponse.json(
@@ -40,7 +45,7 @@ export async function POST(
     const [newDraft] = await getDb()
       .insert(draft)
       .values({
-        gapId: params.gapId,
+        gapId,
         text: result.body,
       })
       .returning();
@@ -48,7 +53,7 @@ export async function POST(
     await getDb()
       .update(gap)
       .set({ status: "drafted" })
-      .where(eq(gap.id, params.gapId));
+      .where(eq(gap.id, gapId));
 
     return NextResponse.json({
       draft: {

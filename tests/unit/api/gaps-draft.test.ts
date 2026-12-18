@@ -23,7 +23,7 @@ vi.mock("@/lib/llm/draft", () => ({
   generateDraft: mockGenerateDraft,
 }));
 
-import { POST } from "@/app/api/gaps/[gapId]/draft/route";
+import { POST } from "@/app/api/gaps/draft/route";
 
 beforeEach(() => {
   mockDb.select.mockReset();
@@ -41,15 +41,15 @@ const mockRequest = vi.fn(() => ({
 
 describe("POST /api/gaps/[gapId]/draft", () => {
   it("returns 401 when no token", async () => {
-    mockJson.mockResolvedValue({});
+    mockJson.mockResolvedValue({ gapId: "g_1" });
     const req = mockRequest() as any;
     req.headers = new Headers({});
-    const res = await POST(req, { params: { gapId: "g_1" } });
+    const res = await POST(req);
     expect(res.status).toBe(401);
   });
 
   it("returns 404 when gap not found", async () => {
-    mockJson.mockResolvedValue({});
+    mockJson.mockResolvedValue({ gapId: "g_1" });
     mockVerifyToken.mockResolvedValue({ userId: "u_1", workspaceId: "w_1" });
     mockDb.select.mockReturnValue({
       from: vi.fn().mockReturnValue({
@@ -57,12 +57,12 @@ describe("POST /api/gaps/[gapId]/draft", () => {
       }),
     });
     const req = mockRequest() as any;
-    const res = await POST(req, { params: { gapId: "g_1" } });
+    const res = await POST(req);
     expect(res.status).toBe(404);
   });
 
   it("generates draft and returns it", async () => {
-    mockJson.mockResolvedValue({});
+    mockJson.mockResolvedValue({ gapId: "g_1" });
     mockVerifyToken.mockResolvedValue({ userId: "u_1", workspaceId: "w_1" });
     mockDb.select.mockReturnValue({
       from: vi.fn().mockReturnValue({
