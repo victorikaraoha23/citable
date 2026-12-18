@@ -79,13 +79,6 @@ export default function ChatPage() {
     }
   };
 
-  const confidenceColor = (c: number) =>
-    c >= 0.7 ? "text-emerald-600" : c >= 0.4 ? "text-amber-600" : "text-rose-600";
-  const confidenceBg = (c: number) =>
-    c >= 0.7 ? "bg-emerald-50/50" : c >= 0.4 ? "bg-amber-50/50" : "bg-rose-50/50";
-  const confidenceBorder = (c: number) =>
-    c >= 0.7 ? "border-emerald-200/50" : c >= 0.4 ? "border-amber-200/50" : "border-rose-200/50";
-
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <div className="flex-1 flex flex-col overflow-hidden">

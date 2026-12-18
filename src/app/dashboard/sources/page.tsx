@@ -5,8 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
-
 interface Source {
   id: string;
   title: string;
@@ -25,7 +23,7 @@ export default function SourcesPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [sources, setSources] = useState<Source[]>([]);
+  const sources: Source[] = [];
 
   useEffect(() => {
     setToken(localStorage.getItem("citable_token") || "");

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 export interface TabsProps
   extends React.HTMLAttributes<HTMLDivElement> {
   defaultValue?: string;
-  onValueChange?: (value: string) => void;
+  onValueChange?: (_value: string) => void;
 }
 
 export interface TabsListProps
