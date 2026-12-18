@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 const mockDb = vi.hoisted(() => ({
   insert: vi.fn(),
   select: vi.fn(),
+  update: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -38,6 +39,7 @@ import { POST } from "@/app/api/sources/route";
 
 beforeEach(() => {
   mockDb.insert.mockReset();
+  mockDb.update.mockReset();
   mockVerifyToken.mockReset();
   mockExtractSourceText.mockReset();
   mockEmbedText.mockReset();
@@ -103,6 +105,11 @@ describe("POST /api/sources", () => {
           returning: mockChunkReturning,
         }),
       };
+    });
+    mockDb.update.mockReturnValue({
+      set: vi.fn().mockReturnValue({
+        where: vi.fn().mockResolvedValue([]),
+      }),
     });
 
     const req = mockRequest() as any;
