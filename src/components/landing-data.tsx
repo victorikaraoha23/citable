@@ -45,6 +45,7 @@ export const pricingTiers = [
     ],
     button: "Get started free",
     variant: "outline" as const,
+    popular: false,
   },
   {
     name: "Pro",
@@ -77,5 +78,6 @@ export const pricingTiers = [
     ],
     button: "Contact sales",
     variant: "outline" as const,
+    popular: false,
   },
 ] as const;

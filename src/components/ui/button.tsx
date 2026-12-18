@@ -13,7 +13,7 @@ export interface ButtonProps
 export const Button = React.forwardRef<
   HTMLButtonElement,
   ButtonProps
->(({ className, variant = "default", size = "default", ...props }, ref) => {
+>(({ className, variant = "default", size = "default", asChild, ...props }, ref) => {
   const variants = {
     default: "bg-indigo-600 text-white hover:bg-indigo-700",
     destructive:
@@ -40,9 +40,13 @@ export const Button = React.forwardRef<
       ref={ref}
       {...(asChild ? {} : { type: "button" })}
       {...props}
-    >
-      {asChild ? <span>{props.children}</span> : props.children}
-    </button>
+      >
+        {asChild ? (
+          <span>{typeof props.children === "string" ? props.children : <span>{props.children}</span>}</span>
+        ) : (
+          props.children
+        )}
+      </button>
   );
 });
 Button.displayName = "Button";
