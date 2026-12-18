@@ -79,6 +79,7 @@ describe("db schema", () => {
     expect((gap as any).workspaceId).toBeDefined();
     expect((gap as any).reason).toBeDefined();
     expect((gap as any).status).toBeDefined();
+    expect((gap as any).createdAt).toBeDefined();
   });
 
   it("draft table has expected columns", () => {

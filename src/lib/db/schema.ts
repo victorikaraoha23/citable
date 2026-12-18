@@ -69,6 +69,7 @@ export const gap = pgTable("gap", {
     .references(() => workspace.id),
   reason: text("reason").notNull(), // low_confidence | not_covered | weak_retrieval
   status: text("status").notNull().default("open"), // open | drafted | closed
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
 export const draft = pgTable("draft", {
