@@ -1,12 +1,22 @@
-export const metadata = {
-  title: "Citable",
-  description: "Self-improving support chatbot with citations",
+import type { Metadata } from "next";
+import { ThemeProvider } from "@/components/theme-provider";
+
+export const metadata: Metadata = {
+  title: "MeterGuard — Support chatbots with citations",
+  description:
+    "Upload your docs, get a chat widget that cites its sources, and close every gap.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" className="scroll-smooth">
+      <body className="bg-background text-foreground antialiased">
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
     </html>
   );
 }
