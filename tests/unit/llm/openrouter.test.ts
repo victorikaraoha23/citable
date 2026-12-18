@@ -19,6 +19,7 @@ import { getOpenRouter } from "@/lib/llm/openrouter";
 
 beforeEach(() => {
   mockCreate.mockReset();
+  process.env.OPENROUTER_API_KEY = "sk-or-v1-test-key";
 });
 
 describe("getOpenRouter", () => {
