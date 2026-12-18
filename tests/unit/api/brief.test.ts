@@ -43,7 +43,6 @@ describe("GET /api/brief", () => {
     mockDb.select.mockImplementation(() => {
       selectCallCount++;
       if (selectCallCount === 1) {
-        // First call: gaps
         return {
           from: vi.fn().mockReturnValue({
             where: vi.fn().mockReturnValue([
@@ -65,10 +64,13 @@ describe("GET /api/brief", () => {
           }),
         };
       }
-      // Second call: source count
       return {
         from: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue([{ count: 3 }]),
+          where: vi.fn().mockReturnValue([
+            { id: "s_1", workspaceId: "w_1", title: "Doc 1", kind: "md" },
+            { id: "s_2", workspaceId: "w_1", title: "Doc 2", kind: "md" },
+            { id: "s_3", workspaceId: "w_1", title: "Doc 3", kind: "url" },
+          ]),
         }),
       };
     });
@@ -102,7 +104,7 @@ describe("GET /api/brief", () => {
       }
       return {
         from: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue([{ count: 0 }]),
+          where: vi.fn().mockReturnValue([]),
         }),
       };
     });

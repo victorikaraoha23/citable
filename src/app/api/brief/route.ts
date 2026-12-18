@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth/token";
 import { getDb, gap, source } from "@/lib/db";
-import { eq, count, gte, and } from "drizzle-orm";
+import { eq, gte, and } from "drizzle-orm";
 
 export async function GET(req: Request): Promise<Response> {
   try {
@@ -60,7 +60,7 @@ export async function GET(req: Request): Promise<Response> {
       .slice(0, 5);
 
     const newDocs = await db
-      .select({ count: count() })
+      .select()
       .from(source)
       .where(
         and(
@@ -75,7 +75,7 @@ export async function GET(req: Request): Promise<Response> {
       gapsOpened,
       gapsClosed,
       topQuestions,
-      newDocs: newDocs[0]?.count ?? 0,
+      newDocs: newDocs.length,
     });
   } catch (err) {
     return NextResponse.json(
