@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -81,7 +82,9 @@ export default function SourcesPage() {
         {!token || !workspaceId ? (
           <Card>
             <CardContent className="p-6 text-center">
-              <h2 className="text-lg font-semibold mb-2">Connect to add sources</h2>
+              <h2 className="text-lg font-semibold mb-2">
+                Connect to add sources
+              </h2>
               <p className="text-sm text-muted-foreground mb-4">
                 Enter your token and workspace ID to add sources.
               </p>
@@ -168,7 +171,7 @@ export default function SourcesPage() {
                   Recent sources
                 </h2>
                 <div className="space-y-2">
-                  {sources.map((s) => (
+                  {sources.map((s: Source) => (
                     <Card key={s.id} className="p-3">
                       <div className="flex justify-between items-start">
                         <div>

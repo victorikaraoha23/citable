@@ -1,6 +1,3 @@
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-
 export const navLinks = [
   { name: "Dashboard", href: "/dashboard" },
   { name: "Chat", href: "/dashboard/chat" },
@@ -8,7 +5,7 @@ export const navLinks = [
   { name: "Brief", href: "/dashboard/brief" },
   { name: "Sources", href: "/dashboard/sources" },
   { name: "Pricing", href: "/pricing" },
-];
+] as const;
 
 export const features = [
   {
@@ -31,7 +28,7 @@ export const features = [
     description:
       "A summary of what your team asked, what was missing, and what you added.",
   },
-];
+] as const;
 
 export const pricingTiers = [
   {
@@ -47,7 +44,7 @@ export const pricingTiers = [
       "Gap detection",
     ],
     button: "Get started free",
-    variant: "outline",
+    variant: "outline" as const,
   },
   {
     name: "Pro",
@@ -63,7 +60,7 @@ export const pricingTiers = [
       "Priority support",
     ],
     button: "Start Pro trial",
-    variant: "default",
+    variant: "default" as const,
     popular: true,
   },
   {
@@ -79,6 +76,6 @@ export const pricingTiers = [
       "Priority support",
     ],
     button: "Contact sales",
-    variant: "outline",
+    variant: "outline" as const,
   },
-];
+] as const;

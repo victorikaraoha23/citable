@@ -8,7 +8,6 @@ export function useTheme() {
   const [theme, setTheme] = React.useState<"light" | "dark" | "system">(
     "system"
   );
-
   React.useEffect(() => {
     const stored =
       (typeof localStorage !== "undefined"
@@ -21,11 +20,13 @@ export function useTheme() {
     const root = window.document.documentElement;
     root.classList.remove("light", "dark");
 
-    let current: "light" | "dark" = theme;
+    let current: "light" | "dark";
     if (theme === "system") {
       current = window.matchMedia("(prefers-color-scheme: dark)").matches
         ? "dark"
         : "light";
+    } else {
+      current = theme;
     }
     root.classList.add(current);
   }, [theme]);
