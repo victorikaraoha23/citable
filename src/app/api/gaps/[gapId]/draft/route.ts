@@ -21,7 +21,7 @@ export async function POST(
     }
 
     const token = authHeader.substring(7);
-    const payload = await verifyToken(token);
+    await verifyToken(token);
 
     const [existing] = await getDb()
       .select()
