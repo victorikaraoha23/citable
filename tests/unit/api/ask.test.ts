@@ -73,9 +73,11 @@ describe("POST /api/ask", () => {
     mockEmbedText.mockResolvedValue([0.1, 0.2, 0.3]);
     mockCosineSimilarity.mockReturnValue(0.95);
     mockDb.select.mockReturnValue({
-      from: vi.fn().mockResolvedValue([
-        { id: "c_1", text: "Export generates CSV", embedding: "[0.1,0.2,0.3]", sourceId: "s_1" },
-      ]),
+      from: vi.fn().mockReturnValue({
+        limit: vi.fn().mockResolvedValue([
+          { id: "c_1", text: "Export generates CSV", embedding: "[0.1,0.2,0.3]", sourceId: "s_1" },
+        ]),
+      }),
     });
     mockGenerateAnswer.mockResolvedValue({
       answer: "You can export as CSV.",
@@ -105,7 +107,9 @@ describe("POST /api/ask", () => {
     mockEmbedText.mockResolvedValue([0.1, 0.2, 0.3]);
     mockCosineSimilarity.mockReturnValue(0.1);
     mockDb.select.mockReturnValue({
-      from: vi.fn().mockResolvedValue([]),
+      from: vi.fn().mockReturnValue({
+        limit: vi.fn().mockResolvedValue([]),
+      }),
     });
     mockGenerateAnswer.mockResolvedValue({
       answer: "",
