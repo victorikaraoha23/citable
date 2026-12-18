@@ -83,7 +83,7 @@ export default function GapsPage() {
                   )}
                   {g.status === "open" && g.draftText ? (
                     <button
-                      onClick={() => approveDraft(g.id, g.draftText)}
+                      onClick={() => approveDraft(g.id, g.draftText!)}
                       className="text-xs bg-[#DF1377] text-white px-3 py-1.5 rounded hover:bg-[#C20E66]"
                     >
                       Approve draft
