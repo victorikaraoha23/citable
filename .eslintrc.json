@@ -11,5 +11,8 @@
     "browser": true,
     "es2022": true
   },
+  "globals": {
+    "React": "readonly"
+  },
   "rules": {}
 }
