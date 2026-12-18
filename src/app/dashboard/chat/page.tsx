@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface Citation {
   chunkId: string;
@@ -77,9 +77,6 @@ export default function ChatPage() {
       setLoading(false);
     }
   };
-
-  const confidenceColor = (c: number) =>
-    c >= 0.7 ? "text-green-600" : c >= 0.4 ? "text-yellow-600" : "text-red-600";
 
   return (
     <DashboardShell title="Chat">

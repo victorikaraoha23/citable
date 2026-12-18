@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface Gap {
   id: string;
@@ -160,12 +160,10 @@ export default function GapsPage() {
                       </p>
                       {g.draftText && (
                         <div className="bg-white rounded border border-input p-3 mb-3">
-                          <CardHeader className="pb-2">
-                            <CardTitle className="text-sm">Draft answer</CardTitle>
-                          </CardHeader>
-                          <CardContent className="pt-0">
-                            <p className="text-sm text-foreground">{g.draftText}</p>
-                          </CardContent>
+                          <h4 className="text-xs font-semibold text-[#161614] mb-1">
+                            Draft answer
+                          </h4>
+                          <p className="text-sm text-[#5A5854]">{g.draftText}</p>
                         </div>
                       )}
                       {g.status === "open" && g.draftText ? (
@@ -195,6 +193,15 @@ export default function GapsPage() {
         )}
       </div>
     </DashboardShell>
+  );
+}
+
+function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-file file:border-0 file:text-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+      {...props}
+    />
   );
 }
 
@@ -256,14 +263,5 @@ function TopNav({ title }: { title: string }) {
         </div>
       </div>
     </header>
-  );
-}
-
-function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-file file:border-0 file:text-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-      {...props}
-    />
   );
 }
