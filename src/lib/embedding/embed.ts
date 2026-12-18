@@ -1,13 +1,16 @@
 import { OpenAI } from "openai";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+function getOpenAI(): OpenAI {
+  return new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+  });
+}
 
 export async function embedText(text: string): Promise<number[]> {
   if (!text) {
     throw new Error("text is required");
   }
+  const openai = getOpenAI();
   const response = await openai.embeddings.create({
     model: "text-embedding-3-small",
     input: text,

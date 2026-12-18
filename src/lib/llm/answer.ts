@@ -1,9 +1,5 @@
 import { OpenAI } from "openai";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
-
 const SYSTEM_PROMPT = `You are a helpful assistant that answers questions using ONLY the provided source chunks.
 
 Rules:
@@ -35,6 +31,12 @@ export interface SourceChunk {
   text: string;
 }
 
+function getOpenAI(): OpenAI {
+  return new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+  });
+}
+
 export async function generateAnswer(
   question: string,
   chunks: SourceChunk[]
@@ -43,6 +45,7 @@ export async function generateAnswer(
     .map((c) => `[${c.id}] ${c.text}`)
     .join("\n\n");
 
+  const openai = getOpenAI();
   const response = await openai.chat.completions.create({
     model: "gpt-4o-mini",
     temperature: 0,
