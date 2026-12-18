@@ -6,14 +6,14 @@ import { embedText } from "@/lib/embedding/embed";
 import { generateAnswer } from "@/lib/llm/answer";
 import { shouldCreateGap } from "@/lib/gaps/detect-gap";
 import { cosineSimilarity } from "@/lib/retrieval/similarity";
-import { getDb, chunk, question, answer, gap } from "@/lib/db";
+import { getDb, chunk as chunkTable, question, answer, gap as gapTable } from "@/lib/db";
 
 const TOP_K = 6;
 
 interface StoredChunk {
   id: string;
   text: string;
-  embedding: string | null;
+  embedding: number[];
   sourceId: string;
 }
 
@@ -30,6 +30,13 @@ export async function POST(req: Request): Promise<Response> {
     const token = authHeader.substring(7);
     const payload = await verifyToken(token);
 
+    if (!payload.workspaceId) {
+      return NextResponse.json(
+        { error: { code: "INTERNAL_ERROR", message: "User has no workspace" } },
+        { status: 500 }
+      );
+    }
+
     const { question: questionText } = await req.json();
     if (!questionText) {
       return NextResponse.json(
@@ -41,9 +48,8 @@ export async function POST(req: Request): Promise<Response> {
     const db = getDb();
 
     // Get all chunks (MVP: filter by workspace in production via source join)
-    const rows = await db.select().from(chunk);
+    const rows = await db.select().from(chunkTable);
 
-    // For MVP, retrieve all chunks and compute similarity in memory
     const allChunks: StoredChunk[] = (rows as any[]).map((r) => ({
       id: r.id,
       text: r.text,
@@ -62,8 +68,7 @@ export async function POST(req: Request): Promise<Response> {
     const topScores = scored.map((s) => s.score);
 
     const result = await generateAnswer(questionText, topChunks);
-
-    const gap = shouldCreateGap(result, topScores);
+    const gapResult = shouldCreateGap(result, topScores);
 
     // Save question
     const [qRow] = await db
@@ -85,12 +90,12 @@ export async function POST(req: Request): Promise<Response> {
 
     // Save gap if needed
     let gapRow = null;
-    if (gap.isGap) {
+    if (gapResult.isGap) {
       const [gRow] = await db
-        .insert(gap)
+        .insert(gapTable)
         .values({
           questionId: qRow.id,
-          reason: gap.reason,
+          reason: gapResult.reason,
           status: "open",
         })
         .returning();
