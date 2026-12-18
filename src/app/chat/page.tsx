@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export default function ChatPanel() {
-  const [token, setToken] = useState(localStorage.getItem("citable_token") || "");
-  const [workspaceId, setWorkspaceId] = useState(localStorage.getItem("citable_workspace") || "");
+  const [token, setToken] = useState("");
+  const [workspaceId, setWorkspaceId] = useState("");
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [citations, setCitations] = useState<{ chunkId: string; sourceId: string; quote: string }[]>([]);
@@ -12,6 +12,11 @@ export default function ChatPanel() {
   const [gap, setGap] = useState<{ id: string; reason: string; status: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    setToken(localStorage.getItem("citable_token") || "");
+    setWorkspaceId(localStorage.getItem("citable_workspace") || "");
+  }, []);
 
   const ask = async (e: React.FormEvent) => {
     e.preventDefault();

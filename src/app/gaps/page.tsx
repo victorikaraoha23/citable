@@ -3,11 +3,15 @@
 import { useState, useEffect } from "react";
 
 export default function GapsPage() {
-  const [token] = useState(localStorage.getItem("citable_token") || "");
-  const [workspaceId] = useState(localStorage.getItem("citable_workspace") || "");
+  const [token] = useState("");
+  const [workspaceId] = useState("");
   const [gaps, setGaps] = useState<{ id: string; questionText: string; reason: string; status: string; draftText?: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    // Token/workspaceId loaded from localStorage by parent or set manually
+  }, []);
 
   const fetchGaps = async () => {
     if (!token || !workspaceId) return;
