@@ -1,6 +1,5 @@
 import { Sidebar } from "@/components/sidebar";
 import { TopNav } from "@/components/top-nav";
-import { cn } from "@/lib/utils";
 
 export interface DashboardLayoutProps {
   children: React.ReactNode;
