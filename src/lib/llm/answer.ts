@@ -1,4 +1,4 @@
-import { OpenAI } from "openai";
+import { getOpenRouter } from "@/lib/llm/openrouter";
 
 const SYSTEM_PROMPT = `You are a helpful assistant that answers questions using ONLY the provided source chunks.
 
@@ -31,12 +31,6 @@ export interface SourceChunk {
   text: string;
 }
 
-function getOpenAI(): OpenAI {
-  return new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-  });
-}
-
 export async function generateAnswer(
   question: string,
   chunks: SourceChunk[]
@@ -45,9 +39,9 @@ export async function generateAnswer(
     .map((c) => `[${c.id}] ${c.text}`)
     .join("\n\n");
 
-  const openai = getOpenAI();
+  const openai = getOpenRouter();
   const response = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
+    model: "google/gemini-2.0-flash-001",
     temperature: 0,
     response_format: { type: "json_object" },
     messages: [
