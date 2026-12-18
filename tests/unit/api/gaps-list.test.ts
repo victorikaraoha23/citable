@@ -41,18 +41,22 @@ describe("GET /api/gaps", () => {
     mockDb.select.mockReturnValue({
       from: vi.fn().mockReturnValue({
         where: vi.fn().mockReturnValue({
-          orderBy: vi.fn().mockResolvedValue([
-            {
-              id: "g_1",
-              questionId: "q_1",
-              workspaceId: "w_1",
-              reason: "not_covered",
-              status: "open",
-              createdAt: new Date("2026-12-18T00:00:00Z"),
-              question: { id: "q_1", text: "How do I export?", askedAt: new Date("2026-12-18T00:00:00Z") },
-              draft: { id: "d_1", text: "Draft answer", approvedAt: null },
-            },
-          ]),
+          leftJoin: vi.fn().mockReturnValue({
+            leftJoin: vi.fn().mockReturnValue({
+              orderBy: vi.fn().mockResolvedValue([
+                {
+                  id: "g_1",
+                  questionId: "q_1",
+                  workspaceId: "w_1",
+                  reason: "not_covered",
+                  status: "open",
+                  createdAt: new Date("2026-12-18T00:00:00Z"),
+                  question: { id: "q_1", text: "How do I export?", askedAt: new Date("2026-12-18T00:00:00Z") },
+                  draft: { id: "d_1", text: "Draft answer", approvedAt: null },
+                },
+              ]),
+            }),
+          }),
         }),
       }),
     });
@@ -74,7 +78,11 @@ describe("GET /api/gaps", () => {
     mockDb.select.mockReturnValue({
       from: vi.fn().mockReturnValue({
         where: vi.fn().mockReturnValue({
-          orderBy: vi.fn().mockResolvedValue([]),
+          leftJoin: vi.fn().mockReturnValue({
+            leftJoin: vi.fn().mockReturnValue({
+              orderBy: vi.fn().mockResolvedValue([]),
+            }),
+          }),
         }),
       }),
     });
