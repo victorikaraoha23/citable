@@ -9,13 +9,14 @@ describe("chunkText", () => {
     expect(result[0].ordinal).toBe(0);
   });
 
-  it("splits text into multiple chunks when longer than maxTokens", () => {
+  it("splits text into overlapping chunks when longer than maxTokens", () => {
     const result = chunkText("a b c d e f g h i j", 3, 1);
-    expect(result).toHaveLength(4);
+    expect(result).toHaveLength(5);
     expect(result[0].text).toBe("a b c");
     expect(result[1].text).toBe("c d e");
     expect(result[2].text).toBe("e f g");
-    expect(result[3].text).toBe("h i j");
+    expect(result[3].text).toBe("g h i");
+    expect(result[4].text).toBe("i j");
   });
 
   it("throws when maxTokens is zero or negative", () => {
