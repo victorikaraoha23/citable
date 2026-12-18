@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Dispatch } from "react";
 
 export interface ToastProps {
   title?: string;
@@ -10,8 +11,8 @@ export interface ToastProps {
 
 interface ToastProviderState {
   toasts: ToastProps[];
-  toast: () => void;
-  dismiss: () => void;
+  toast: Dispatch<ToastProps>;
+  dismiss: Dispatch<number>;
 }
 
 interface ToastProviderProps {
