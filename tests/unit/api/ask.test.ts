@@ -71,14 +71,11 @@ describe("POST /api/ask", () => {
     mockJson.mockResolvedValue({ question: "How do I export?" });
     mockVerifyToken.mockResolvedValue({ userId: "u_1", workspaceId: "w_1" });
     mockEmbedText.mockResolvedValue([0.1, 0.2, 0.3]);
+    mockCosineSimilarity.mockReturnValue(0.95);
     mockDb.select.mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          orderBy: vi.fn().mockResolvedValue([
-            { id: "c_1", text: "Export generates CSV", embedding: "[0.1,0.2,0.3]", sourceId: "s_1" },
-          ]),
-        }),
-      }),
+      from: vi.fn().mockResolvedValue([
+        { id: "c_1", text: "Export generates CSV", embedding: "[0.1,0.2,0.3]", sourceId: "s_1" },
+      ]),
     });
     mockGenerateAnswer.mockResolvedValue({
       answer: "You can export as CSV.",
@@ -106,12 +103,9 @@ describe("POST /api/ask", () => {
     mockJson.mockResolvedValue({ question: "Unknown question?" });
     mockVerifyToken.mockResolvedValue({ userId: "u_1", workspaceId: "w_1" });
     mockEmbedText.mockResolvedValue([0.1, 0.2, 0.3]);
+    mockCosineSimilarity.mockReturnValue(0.1);
     mockDb.select.mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          orderBy: vi.fn().mockResolvedValue([]),
-        }),
-      }),
+      from: vi.fn().mockResolvedValue([]),
     });
     mockGenerateAnswer.mockResolvedValue({
       answer: "",
