@@ -26,7 +26,7 @@ export default function GapsPage() {
     }
   };
 
-  const approveDraft = async (gapId: string, draftText: string) => {
+  const approveDraft = async (gapId: string) => {
     setLoading(true);
     try {
       const res = await fetch("/api/drafts/approve", {
@@ -83,7 +83,7 @@ export default function GapsPage() {
                   )}
                   {g.status === "open" && g.draftText ? (
                     <button
-                      onClick={() => approveDraft(g.id, g.draftText!)}
+                      onClick={() => approveDraft(g.id)}
                       className="text-xs bg-[#DF1377] text-white px-3 py-1.5 rounded hover:bg-[#C20E66]"
                     >
                       Approve draft
