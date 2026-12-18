@@ -7,6 +7,8 @@ const mockDb = vi.hoisted(() => ({
 
 vi.mock("@/lib/db", () => ({
   getDb: vi.fn(() => mockDb),
+  user: { email: "email" },
+  workspace: {},
 }));
 
 const mockHashPassword = vi.hoisted(() => vi.fn());
