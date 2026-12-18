@@ -184,8 +184,8 @@ export default function BriefPage() {
                     )}
 
                     <div className="mt-4 text-xs text-muted-foreground">
-                      Period:{"}
-                      {new Date(brief.periodStart).toLocaleDateString()} —{" "}
+                      Period:{' '}
+                      {new Date(brief.periodStart).toLocaleDateString()} —{' '}
                       {new Date(brief.periodEnd).toLocaleDateString()}
                     </div>
                   </>

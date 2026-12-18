@@ -245,5 +245,6 @@ export default function ChatPage() {
         </div>
       </main>
     </div>
+    </div>
   );
 }
