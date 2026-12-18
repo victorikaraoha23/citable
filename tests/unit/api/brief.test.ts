@@ -24,6 +24,7 @@ beforeEach(() => {
   mockVerifyToken.mockReset();
 });
 
+const mockJson = vi.fn();
 const mockRequest = vi.fn(() => ({
   json: mockJson,
   url: "http://localhost/api/brief?workspaceId=w_1",
