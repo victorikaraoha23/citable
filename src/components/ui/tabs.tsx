@@ -53,7 +53,7 @@ TabsList.displayName = "TabsList";
 const TabsTrigger = React.forwardRef<
   HTMLButtonElement,
   TabsTriggerProps
->(({ className, value, ...props }, ref) => (
+>(({ className, ...props }, ref) => (
   <button
     ref={ref}
     className={cn(
@@ -68,7 +68,7 @@ TabsTrigger.displayName = "TabsTrigger";
 const TabsContent = React.forwardRef<
   HTMLDivElement,
   TabsContentProps
->(({ className, value, ...props }, ref) => (
+>(({ className, ...props }, ref) => (
   <div
     ref={ref}
     className={cn("mt-2 rounded-lg border border-input bg-background p-4", className)}

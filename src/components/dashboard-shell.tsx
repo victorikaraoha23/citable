@@ -1,6 +1,5 @@
 "use client";
 
-import { PropsWithChildren } from "react";
 import { Sidebar } from "@/components/sidebar";
 import { TopNav } from "@/components/top-nav";
 
