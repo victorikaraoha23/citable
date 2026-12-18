@@ -64,6 +64,9 @@ export const gap = pgTable("gap", {
   questionId: uuid("question_id")
     .notNull()
     .references(() => question.id),
+  workspaceId: uuid("workspace_id")
+    .notNull()
+    .references(() => workspace.id),
   reason: text("reason").notNull(), // low_confidence | not_covered | weak_retrieval
   status: text("status").notNull().default("open"), // open | drafted | closed
 });

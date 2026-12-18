@@ -76,6 +76,7 @@ describe("db schema", () => {
   it("gap table has expected columns", () => {
     expect((gap as any).id).toBeDefined();
     expect((gap as any).questionId).toBeDefined();
+    expect((gap as any).workspaceId).toBeDefined();
     expect((gap as any).reason).toBeDefined();
     expect((gap as any).status).toBeDefined();
   });
