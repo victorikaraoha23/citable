@@ -114,9 +114,13 @@ describe("POST /api/ask", () => {
       covered: false,
     });
     mockShouldCreateGap.mockReturnValue({ isGap: true, reason: "not_covered" });
+    const mockInsertReturning = vi.fn()
+      .mockResolvedValueOnce([{ id: "q_1" }])
+      .mockResolvedValueOnce([{ id: "a_1" }])
+      .mockResolvedValueOnce([{ id: "g_1", reason: "not_covered", status: "open" }]);
     mockDb.insert.mockReturnValue({
       values: vi.fn().mockReturnValue({
-        returning: vi.fn().mockResolvedValue([{ id: "q_1" }]),
+        returning: mockInsertReturning,
       }),
     });
 
