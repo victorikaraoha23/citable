@@ -56,7 +56,7 @@ export default function GapsPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ gapId }),
+        body: JSON.stringify({ draftId: gapId }),
       });
       if (!res.ok) throw new Error("Failed to approve draft");
       setGaps((prev) =>

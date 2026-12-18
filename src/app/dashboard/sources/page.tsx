@@ -23,12 +23,33 @@ export default function SourcesPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const sources: Source[] = [];
+  const [sources, setSources] = useState<Source[]>([]);
 
   useEffect(() => {
     setToken(localStorage.getItem("citable_token") || "");
     setWorkspaceId(localStorage.getItem("citable_workspace") || "");
   }, []);
+
+  const fetchSources = async () => {
+    if (!token || !workspaceId) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/sources?workspaceId=${workspaceId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Failed to load sources");
+      const data = await res.json();
+      setSources(data.sources || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unknown error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (token && workspaceId) fetchSources();
+  }, [token, workspaceId]);
 
   const addSource = async (e: React.FormEvent) => {
     e.preventDefault();

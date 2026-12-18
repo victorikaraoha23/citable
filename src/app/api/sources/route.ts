@@ -9,6 +9,44 @@ import { embedText } from "@/lib/embedding/embed";
 import { getDb, source, chunk } from "@/lib/db";
 import { eq } from "drizzle-orm";
 
+export async function GET(req: Request): Promise<Response> {
+  try {
+    const authHeader = req.headers.get("authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return NextResponse.json(
+        { error: { code: "UNAUTHORIZED", message: "Missing or invalid token" } },
+        { status: 401 }
+      );
+    }
+
+    const token = authHeader.substring(7);
+    await verifyToken(token);
+
+    const url = new URL(req.url);
+    const workspaceId = url.searchParams.get("workspaceId");
+    if (!workspaceId) {
+      return NextResponse.json(
+        { error: { code: "VALIDATION_ERROR", message: "workspaceId is required" } },
+        { status: 400 }
+      );
+    }
+
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(source)
+      .where(eq(source.workspaceId, workspaceId))
+      .orderBy(source.addedAt);
+
+    return NextResponse.json({ sources: rows });
+  } catch (err) {
+    return NextResponse.json(
+      { error: { code: "INTERNAL_ERROR", message: "Something went wrong" } },
+      { status: 500 }
+    );
+  }
+}
+
 export async function POST(req: Request): Promise<Response> {
   try {
     const authHeader = req.headers.get("authorization");

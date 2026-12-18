@@ -48,7 +48,10 @@ export async function POST(req: Request): Promise<Response> {
 
     const db = getDb();
 
-    const rows = await db.select().from(chunkTable);
+    const rows = await db
+      .select()
+      .from(chunkTable)
+      .limit(1000);
 
     const allChunks: StoredChunk[] = (rows as any[]).map((r) => ({
       id: r.id,
