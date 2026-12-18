@@ -92,6 +92,7 @@ export async function POST(req: Request): Promise<Response> {
         .insert(gapTable)
         .values({
           questionId: qRow.id,
+          workspaceId: payload.workspaceId,
           reason: gapResult.reason,
           status: "open",
         })
