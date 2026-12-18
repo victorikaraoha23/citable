@@ -23,73 +23,65 @@ describe("db schema", () => {
   });
 
   it("workspace table has expected columns", () => {
-    const columns = Object.keys((workspace as any).columns);
-    expect(columns).toContain("id");
-    expect(columns).toContain("name");
-    expect(columns).toContain("created_at");
+    expect((workspace as any).id).toBeDefined();
+    expect((workspace as any).name).toBeDefined();
+    expect((workspace as any).createdAt).toBeDefined();
   });
 
   it("source table has expected columns", () => {
-    const columns = Object.keys((source as any).columns);
-    expect(columns).toContain("id");
-    expect(columns).toContain("workspace_id");
-    expect(columns).toContain("title");
-    expect(columns).toContain("kind");
-    expect(columns).toContain("raw_text");
-    expect(columns).toContain("added_at");
-    expect(columns).toContain("status");
+    expect((source as any).id).toBeDefined();
+    expect((source as any).workspaceId).toBeDefined();
+    expect((source as any).title).toBeDefined();
+    expect((source as any).kind).toBeDefined();
+    expect((source as any).rawText).toBeDefined();
+    expect((source as any).addedAt).toBeDefined();
+    expect((source as any).status).toBeDefined();
   });
 
   it("chunk table has expected columns", () => {
-    const columns = Object.keys((chunk as any).columns);
-    expect(columns).toContain("id");
-    expect(columns).toContain("source_id");
-    expect(columns).toContain("ordinal");
-    expect(columns).toContain("text");
-    expect(columns).toContain("embedding");
-    expect(columns).toContain("anchor");
+    expect((chunk as any).id).toBeDefined();
+    expect((chunk as any).sourceId).toBeDefined();
+    expect((chunk as any).ordinal).toBeDefined();
+    expect((chunk as any).text).toBeDefined();
+    expect((chunk as any).embedding).toBeDefined();
+    expect((chunk as any).anchor).toBeDefined();
   });
 
   it("question table has expected columns", () => {
-    const columns = Object.keys((question as any).columns);
-    expect(columns).toContain("id");
-    expect(columns).toContain("workspace_id");
-    expect(columns).toContain("text");
-    expect(columns).toContain("asked_at");
-    expect(columns).toContain("channel");
+    expect((question as any).id).toBeDefined();
+    expect((question as any).workspaceId).toBeDefined();
+    expect((question as any).text).toBeDefined();
+    expect((question as any).askedAt).toBeDefined();
+    expect((question as any).channel).toBeDefined();
   });
 
   it("answer table has expected columns", () => {
-    const columns = Object.keys((answer as any).columns);
-    expect(columns).toContain("id");
-    expect(columns).toContain("question_id");
-    expect(columns).toContain("text");
-    expect(columns).toContain("confidence");
-    expect(columns).toContain("citations");
+    expect((answer as any).id).toBeDefined();
+    expect((answer as any).questionId).toBeDefined();
+    expect((answer as any).text).toBeDefined();
+    expect((answer as any).confidence).toBeDefined();
+    expect((answer as any).citations).toBeDefined();
   });
 
   it("gap table has expected columns", () => {
-    const columns = Object.keys((gap as any).columns);
-    expect(columns).toContain("id");
-    expect(columns).toContain("question_id");
-    expect(columns).toContain("reason");
-    expect(columns).toContain("status");
+    expect((gap as any).id).toBeDefined();
+    expect((gap as any).questionId).toBeDefined();
+    expect((gap as any).reason).toBeDefined();
+    expect((gap as any).status).toBeDefined();
   });
 
   it("draft table has expected columns", () => {
-    const columns = Object.keys((draft as any).columns);
-    expect(columns).toContain("id");
-    expect(columns).toContain("gap_id");
-    expect(columns).toContain("text");
-    expect(columns).toContain("approved_at");
+    expect((draft as any).id).toBeDefined();
+    expect((draft as any).gapId).toBeDefined();
+    expect((draft as any).text).toBeDefined();
+    expect((draft as any).approvedAt).toBeDefined();
   });
 
   it("brief table has expected columns", () => {
-    const columns = Object.keys((brief as any).columns);
-    expect(columns).toContain("id");
-    expect(columns).toContain("workspace_id");
-    expect(columns).toContain("period_start");
-    expect(columns).toContain("period_end");
-    expect(columns).toContain("body_json");
+    expect((brief as any).id).toBeDefined();
+    expect((brief as any).workspaceId).toBeDefined();
+    expect((brief as any).periodStart).toBeDefined();
+    expect((brief as any).periodEnd).toBeDefined();
+    expect((brief as any).bodyJson).toBeDefined();
   });
 });
