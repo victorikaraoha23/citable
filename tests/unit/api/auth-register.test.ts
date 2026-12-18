@@ -63,19 +63,24 @@ describe("POST /api/auth/register", () => {
       }),
     });
     mockHashPassword.mockResolvedValue("hashed-password");
-    mockDb.insert
-      .mockReturnValueOnce({
-        values: vi.fn().mockReturnValue({
-          returning: vi.fn().mockResolvedValue([{ id: "w_1", name: "test" }]),
-        }),
-      })
-      .mockReturnValue({
+    let insertCallCount = 0;
+    mockDb.insert.mockImplementation(() => {
+      insertCallCount++;
+      if (insertCallCount === 1) {
+        return {
+          values: vi.fn().mockReturnValue({
+            returning: vi.fn().mockResolvedValue([{ id: "w_1", name: "test" }]),
+          }),
+        };
+      }
+      return {
         values: vi.fn().mockReturnValue({
           returning: vi.fn().mockResolvedValue([
             { id: "u_1", email: "a@b.com", workspaceId: "w_1" },
           ]),
         }),
-      });
+      };
+    });
     mockSignToken.mockResolvedValue("jwt-token");
 
     const req = mockRequest() as any;
