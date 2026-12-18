@@ -32,15 +32,17 @@ vi.mock("@/lib/chunk-text", () => ({
   chunkText: mockChunkText,
 }));
 
+let insertCallCount = 0;
+
 import { POST } from "@/app/api/sources/route";
 
 beforeEach(() => {
   mockDb.insert.mockReset();
-  mockDb.select.mockReset();
   mockVerifyToken.mockReset();
   mockExtractSourceText.mockReset();
   mockEmbedText.mockReset();
   mockChunkText.mockReset();
+  insertCallCount = 0;
 });
 
 const mockJson = vi.fn();
@@ -86,15 +88,21 @@ describe("POST /api/sources", () => {
     const mockChunkReturning = vi.fn().mockResolvedValue([
       { id: "c_1", sourceId: "s_1", ordinal: 0, text: "# Hello\n\nSome content here." },
     ]);
-    mockDb.insert.mockReturnValue({
-      values: vi.fn().mockReturnValue({
-        returning: mockSourceReturning,
-      }),
-    });
-    mockDb.insert.mockReturnValue({
-      values: vi.fn().mockReturnValue({
-        returning: mockChunkReturning,
-      }),
+    let insertCallCount = 0;
+    mockDb.insert.mockImplementation(() => {
+      insertCallCount++;
+      if (insertCallCount === 1) {
+        return {
+          values: vi.fn().mockReturnValue({
+            returning: mockSourceReturning,
+          }),
+        };
+      }
+      return {
+        values: vi.fn().mockReturnValue({
+          returning: mockChunkReturning,
+        }),
+      };
     });
 
     const req = mockRequest() as any;
