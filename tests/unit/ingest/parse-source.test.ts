@@ -1,8 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { extractSourceText } from "@/lib/ingest/parse-source";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 
-const mockMarkdown = vi.fn();
-const mockPdf = vi.fn();
+const mockMarkdown = vi.hoisted(() => vi.fn());
+const mockPdf = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/ingest/parse-markdown", () => ({
   extractTextFromMarkdown: mockMarkdown,
@@ -10,6 +9,8 @@ vi.mock("@/lib/ingest/parse-markdown", () => ({
 vi.mock("@/lib/ingest/parse-pdf", () => ({
   extractTextFromPdf: mockPdf,
 }));
+
+import { extractSourceText } from "@/lib/ingest/parse-source";
 
 beforeEach(() => {
   mockMarkdown.mockReset();
