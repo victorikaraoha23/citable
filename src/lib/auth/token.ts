@@ -2,17 +2,21 @@ import jwt from "jsonwebtoken";
 
 const JWT_EXPIRES_IN = "7d";
 
-export interface TokenPayload {
-  userId: string;
-  workspaceId?: string;
-}
+let _jwtSecret: string | null = null;
 
 function getJwtSecret(): string {
+  if (_jwtSecret) return _jwtSecret;
   const secret = process.env.JWT_SECRET;
   if (!secret) {
     throw new Error("JWT_SECRET is not set");
   }
+  _jwtSecret = secret;
   return secret;
+}
+
+export interface TokenPayload {
+  userId: string;
+  workspaceId?: string;
 }
 
 export async function signToken(payload: TokenPayload): Promise<string> {
@@ -31,4 +35,8 @@ export async function verifyToken(token: string): Promise<TokenPayload> {
     throw new Error("invalid token payload");
   }
   return decoded;
+}
+
+export function validateBootEnv(): void {
+  getJwtSecret();
 }
