@@ -10,8 +10,8 @@ export interface ToastProps {
 
 interface ToastProviderState {
   toasts: ToastProps[];
-  toast: (props: ToastProps) => void;
-  dismiss: (id: number) => void;
+  toast: (ToastProps) => void;
+  dismiss: (number) => void;
 }
 
 interface ToastProviderProps {
