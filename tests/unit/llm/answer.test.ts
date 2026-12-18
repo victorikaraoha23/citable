@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
-const mockCreate = vi.fn();
+const mockCreate = vi.hoisted(() => vi.fn());
 
 vi.mock("openai", () => ({
   OpenAI: class {
