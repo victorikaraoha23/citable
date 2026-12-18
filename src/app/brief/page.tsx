@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react";
 
 export default function BriefPage() {
-  const [token, setToken] = useState(localStorage.getItem("citable_token") || "");
-  const [workspaceId, setWorkspaceId] = useState(localStorage.getItem("citable_workspace") || "");
+  const [token] = useState(localStorage.getItem("citable_token") || "");
+  const [workspaceId] = useState(localStorage.getItem("citable_workspace") || "");
   const [brief, setBrief] = useState<{
     periodStart: string;
     periodEnd: string;

@@ -3,8 +3,8 @@
 import { useState } from "react";
 
 export default function SourcesPage() {
-  const [token, setToken] = useState(localStorage.getItem("citable_token") || "");
-  const [workspaceId, setWorkspaceId] = useState(localStorage.getItem("citable_workspace") || "");
+  const [token] = useState(localStorage.getItem("citable_token") || "");
+  const [workspaceId] = useState(localStorage.getItem("citable_workspace") || "");
   const [kind, setKind] = useState("md");
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");

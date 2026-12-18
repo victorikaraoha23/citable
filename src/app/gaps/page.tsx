@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react";
 
 export default function GapsPage() {
-  const [token, setToken] = useState(localStorage.getItem("citable_token") || "");
-  const [workspaceId, setWorkspaceId] = useState(localStorage.getItem("citable_workspace") || "");
+  const [token] = useState(localStorage.getItem("citable_token") || "");
+  const [workspaceId] = useState(localStorage.getItem("citable_workspace") || "");
   const [gaps, setGaps] = useState<{ id: string; questionText: string; reason: string; status: string; draftText?: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");

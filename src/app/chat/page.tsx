@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 export default function ChatPanel() {
   const [token, setToken] = useState(localStorage.getItem("citable_token") || "");
