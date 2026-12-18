@@ -97,8 +97,7 @@ describe("POST /api/gaps/[gapId]/draft", () => {
     const res = await POST(req, { params: { gapId: "g_1" } });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.draft.title).toBe("How to export data");
-    expect(body.draft.body).toBe("You can export data as CSV.");
+    expect(body.draft.text).toBe("You can export data as CSV.");
     expect(body.gap.status).toBe("drafted");
   });
 });
