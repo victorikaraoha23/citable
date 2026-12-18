@@ -94,7 +94,7 @@ describe("POST /api/gaps/[gapId]/draft", () => {
     });
 
     const req = mockRequest() as any;
-    const res = await POST(req, { params: { gapId: "g_1" } });
+    const res = await POST(req);
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.draft.text).toBe("You can export data as CSV.");
