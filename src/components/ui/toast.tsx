@@ -23,12 +23,12 @@ const ToastContext = React.createContext<ToastProviderState | null>(null);
 export function ToastProvider({ children }: ToastProviderProps) {
   const [toasts, setToasts] = React.useState<ToastProps[]>([]);
 
-  const toast = (props: ToastProps) => {
-    setToasts((prev) => [...prev, props]);
+  const toast = (_props: ToastProps) => {
+    setToasts((prev) => [...prev, _props]);
   };
 
-  const dismiss = (id: number) => {
-    setToasts((prev) => prev.filter((_, i) => i !== id));
+  const dismiss = (_id: number) => {
+    setToasts((prev) => prev.filter((_, i) => i !== _id));
   };
 
   return (
