@@ -1,5 +1,5 @@
-const CONFIDENCE_THRESHOLD = 0.4;
-const RETRIEVAL_THRESHOLD = 0.3;
+const CONFIDENCE_THRESHOLD = 0.4; // Below this, the bot isn't confident enough to answer
+const RETRIEVAL_THRESHOLD = 0.3; // Cosine similarity below this means weak retrieval
 
 export interface GapResult {
   isGap: boolean;

@@ -8,6 +8,8 @@ function getOpenRouter(): OpenAI {
   return new OpenAI({
     baseURL: "https://openrouter.ai/api/v1",
     apiKey,
+    timeout: 30000, // 30s connect + read timeout
+    maxRetries: 2,
   });
 }
 
