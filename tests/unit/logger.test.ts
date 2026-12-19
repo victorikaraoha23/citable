@@ -5,10 +5,15 @@ const originalLogLevel = process.env.LOG_LEVEL;
 const originalError = console.error;
 const originalLog = console.log;
 
+let errorMock: ReturnType<typeof vi.fn>;
+let logMock: ReturnType<typeof vi.fn>;
+
 beforeEach(() => {
   process.env.LOG_LEVEL = "debug";
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.spyOn(console, "log").mockImplementation(() => {});
+  errorMock = vi.fn();
+  logMock = vi.fn();
+  console.error = errorMock;
+  console.log = logMock;
 });
 
 afterEach(() => {
@@ -20,9 +25,8 @@ afterEach(() => {
 
 describe("log", () => {
   it("outputs structured JSON with timestamp, level, message, service", () => {
-    const logSpy = vi.spyOn(console, "log");
     log("info", "test message", { requestId: "req_123" });
-    const output = logSpy.mock.calls[0][0];
+    const output = logMock.mock.calls[0][0];
     const parsed = JSON.parse(output);
     expect(parsed.timestamp).toBeDefined();
     expect(parsed.level).toBe("info");
@@ -33,20 +37,18 @@ describe("log", () => {
 
   it("respects LOG_LEVEL threshold", () => {
     process.env.LOG_LEVEL = "error";
-    const logSpy = vi.spyOn(console, "log");
-    const errorSpy = vi.spyOn(console, "error");
     log("debug", "debug message");
     log("info", "info message");
     log("warn", "warn message");
     log("error", "error message");
-    expect(logSpy).not.toHaveBeenCalled();
-    expect(errorSpy).toHaveBeenCalledTimes(1);
+    expect(logMock).not.toHaveBeenCalled();
+    expect(errorMock).toHaveBeenCalledTimes(1);
   });
 
   it("uses error console for error level", () => {
-    const errorSpy = vi.spyOn(console, "error");
     log("error", "something failed");
-    expect(errorSpy).toHaveBeenCalledTimes(1);
+    expect(errorMock).toHaveBeenCalledTimes(1);
+    expect(logMock).not.toHaveBeenCalled();
   });
 });
 
