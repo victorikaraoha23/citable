@@ -1,1 +1,162 @@
-# citable
+# Citable
+
+Self-improving support chatbot with citations. Upload your company's docs — help center, FAQ, handbook, README, support macros — and Citable turns them into a chat widget that answers customer and internal questions with citations back to the exact source. Every time it can't answer confidently, it logs the gap, drafts a suggested answer, and puts it in a weekly gap brief for you to approve. Approved answers go back into the knowledge base, so the bot gets smarter over time.
+
+## The wedge
+
+Most chatbots answer badly and silently. Citable tells you exactly what it doesn't know, drafts the fix, and waits for approval. The gap brief is the product.
+
+## Core concepts
+
+- **Source** — a document the bot can draw from (markdown, PDF text, or draft text).
+- **Chunk** — a slice of a source with an embedding and a citation anchor.
+- **Question** — anything asked to the bot, with its answer, citations, and confidence.
+- **Gap** — a question the bot couldn't answer confidently.
+- **Draft** — a model-written suggested answer for a gap, awaiting review.
+- **Brief** — weekly summary of gaps, closures, and new docs.
+
+## Architecture
+
+```
+Web app (Next.js 14 App Router)
+  ├── Auth + workspace
+  ├── Source library (add markdown / PDF / draft text)
+  ├── Chat panel (ask a question, see answer + citations)
+  ├── Gaps feed + draft editor
+  └── Weekly brief
+        │
+        ▼
+API layer (Next.js route handlers)
+  ├── POST /api/auth/register
+  ├── POST /api/auth/login
+  ├── POST /api/sources   (create + list)
+  ├── POST /api/ask       (retrieval + LLM answer + gap logging)
+  ├── GET  /api/gaps      (open gaps with drafts)
+  ├── POST /api/drafts/approve (promote draft to source)
+  ├── GET  /api/brief     (weekly gap brief)
+  ├── GET  /api/health    (liveness)
+  └── GET  /api/ready     (readiness)
+        │
+        ▼
+Core pipeline
+  ingest:  source ─► parse ─► chunk ─► embed ─► DB
+  ask:     question ─► embed ─► retrieve top-K ─► answer w/ citations ─► confidence ─► gap if low
+  close:   gap ─► draft answer ─► user approves ─► becomes new source chunk
+```
+
+## Technology stack
+
+- **Framework:** Next.js 14 (App Router), React 18
+- **Styling:** Tailwind CSS
+- **Database:** PostgreSQL (Neon serverless compatible) via Drizzle ORM
+- **Auth:** JWT (jsonwebtoken) + bcryptjs password hashing
+- **LLM/Embeddings:** OpenRouter (google/gemini-2.0-flash-001, text-embedding-3-small)
+- **Testing:** Vitest
+- **Linting:** ESLint + TypeScript strict
+- **Deployment:** Vercel-ready
+
+## Prerequisites
+
+- Node.js 20+
+- PostgreSQL database (Neon recommended)
+- OpenRouter API key
+
+## Setup
+
+### 1. Clone and install
+
+```bash
+git clone https://github.com/victorikaraoha23/citable.git
+cd citable
+npm ci
+```
+
+### 2. Configure environment
+
+```bash
+cp .env.example .env.local
+# Edit .env.local with your values
+```
+
+| Variable | Description | Required |
+|----------|-------------|----------|
+| `DATABASE_URL` | PostgreSQL connection string | Yes |
+| `JWT_SECRET` | Signing key for auth tokens (generate: `openssl rand -base64 32`) | Yes |
+| `OPENROUTER_API_KEY` | OpenRouter API key for LLM and embeddings | Yes |
+| `LOG_LEVEL` | Logging level: debug, info, warn, error (default: info) | No |
+| `NEXT_PUBLIC_APP_URL` | Application URL for callbacks | No |
+
+### 3. Set up the database
+
+```bash
+npm run db:generate
+npm run db:push
+```
+
+### 4. Run locally
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000
+
+## Available scripts
+
+| Script | Description |
+|--------|-------------|
+| `npm run dev` | Start development server |
+| `npm run build` | Production build |
+| `npm run start` | Start production server |
+| `npm run lint` | Run ESLint |
+| `npm run test` | Run Vitest unit tests |
+| `npm run typecheck` | Run TypeScript type check |
+| `npm run db:generate` | Generate Drizzle migrations |
+| `npm run db:push` | Push schema to database |
+
+## CI
+
+GitHub Actions runs on every push to `main`:
+
+1. `npm ci` — install dependencies
+2. `npm run typecheck` — TypeScript strict check
+3. `npm run lint` — ESLint
+4. `npm run test` — Vitest unit tests
+5. `npm run build` — Next.js production build
+
+All checks must pass. CI failures are surfaced via GitHub Actions logs.
+
+## Deployment
+
+Citable is ready for Vercel deployment. Connect your GitHub repository to Vercel and configure the environment variables in the Vercel dashboard.
+
+No `vercel.json` is required — Next.js is auto-detected.
+
+You must provision a Neon Postgres database and set `DATABASE_URL`, `JWT_SECRET`, and `OPENROUTER_API_KEY` in your Vercel project settings.
+
+## Known limitations
+
+- No vector database — retrieval uses brute-force cosine similarity over all chunks (limited to 1,000 chunks per query). Suitable for small-to-medium knowledge bases.
+- URL sources are not auto-fetched; content must be pasted directly.
+- PDF parsing extracts text only (no images/tables).
+- No multi-user roles — single workspace per user.
+- No Stripe billing integration — pricing page is configured but payment processing is not implemented.
+- UI component tests require jsdom setup (not yet configured).
+- No e2e tests configured.
+
+## Security
+
+- All API routes require JWT authentication (except auth register/login).
+- Passwords are hashed with bcrypt (12 salt rounds).
+- JWT secrets and API keys are validated at boot via `validateBootEnv()`.
+- Environment variables are never logged.
+- Error responses use a consistent envelope: `{ error: { code, message } }`.
+- No hardcoded secrets in source code.
+
+## Project status
+
+CI is green. All lint, typecheck, unit tests, and production build pass on every push.
+
+## License
+
+Private — internal use.
