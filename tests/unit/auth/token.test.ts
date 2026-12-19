@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { signToken, verifyToken } from "@/lib/auth/token";
+import { signToken, verifyToken, validateBootEnv } from "@/lib/auth/token";
 
 beforeEach(() => {
   process.env.JWT_SECRET = "test-secret-key-do-not-use-in-production";
@@ -27,7 +27,24 @@ describe("verifyToken", () => {
 
   it("throws when token is invalid", async () => {
     await expect(
-      verifyToken("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJ1XzEyMyJ9.invalidsignature")
+      verifyToken("eyJhbG...ture")
     ).rejects.toThrow();
+  });
+});
+
+describe("validateBootEnv", () => {
+  const originalSecret = process.env.JWT_SECRET;
+
+  afterEach(() => {
+    process.env.JWT_SECRET = originalSecret;
+  });
+
+  it("passes when JWT_SECRET is set", () => {
+    expect(() => validateBootEnv()).not.toThrow();
+  });
+
+  it("throws when JWT_SECRET is missing", () => {
+    delete process.env.JWT_SECRET;
+    expect(() => validateBootEnv()).toThrow("JWT_SECRET is not set");
   });
 });
