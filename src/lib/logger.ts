@@ -1,5 +1,3 @@
-const LOG_LEVEL = process.env.LOG_LEVEL || "info";
-
 const LEVELS: Record<string, number> = {
   debug: 10,
   info: 20,
@@ -8,7 +6,8 @@ const LEVELS: Record<string, number> = {
 };
 
 function shouldLog(level: string): boolean {
-  return (LEVELS[level] ?? 20) >= (LEVELS[LOG_LEVEL as keyof typeof LEVELS] ?? 20);
+  const current = process.env.LOG_LEVEL || "info";
+  return (LEVELS[level] ?? 20) >= (LEVELS[current as keyof typeof LEVELS] ?? 20);
 }
 
 export interface LogContext {
