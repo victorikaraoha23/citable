@@ -16,17 +16,23 @@ export default function DashboardHome() {
   const [summary, setSummary] = useState<Summary>({ sources: 0, gaps: 0, widgetReady: false });
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    const id = localStorage.getItem("citable_workspace") || "";
-    setWorkspaceId(id);
-    if (!id) { setLoading(false); return; }
+    setWorkspaceId(localStorage.getItem("citable_workspace") || "");
+  }, []);
+
+  useEffect(() => {
+    if (!workspaceId) { setLoading(false); return; }
+    let cancelled = false;
+    setLoading(true);
     const headers = workspaceHeaders();
     Promise.all([
-      fetch(`/api/sources?workspaceId=${encodeURIComponent(id)}`, { headers }).then(r => r.ok ? r.json() : Promise.reject()),
-      fetch(`/api/gaps?workspaceId=${encodeURIComponent(id)}`, { headers }).then(r => r.ok ? r.json() : Promise.reject()),
-      fetch(`/api/widget/config?workspaceId=${encodeURIComponent(id)}`, { headers }).then(r => r.ok ? r.json() : { widgetKey: null }),
-    ]).then(([sources, gaps, widget]) => setSummary({ sources: (sources.sources || []).length, gaps: (gaps.gaps || []).length, widgetReady: Boolean(widget.widgetKey) }))
-      .catch(() => undefined).finally(() => setLoading(false));
-  }, []);
+      fetch(`/api/sources?workspaceId=${encodeURIComponent(workspaceId)}`, { headers }).then(r => r.ok ? r.json() : Promise.reject()),
+      fetch(`/api/gaps?workspaceId=${encodeURIComponent(workspaceId)}`, { headers }).then(r => r.ok ? r.json() : Promise.reject()),
+      fetch(`/api/widget/config?workspaceId=${encodeURIComponent(workspaceId)}`, { headers }).then(r => r.ok ? r.json() : { widgetKey: null }),
+    ]).then(([sources, gaps, widget]) => {
+      if (!cancelled) setSummary({ sources: (sources.sources || []).length, gaps: (gaps.gaps || []).length, widgetReady: Boolean(widget.widgetKey) });
+    }).catch(() => undefined).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [workspaceId]);
 
   return <div className="space-y-8">
     <section className="page-header mb-0"><div><p className="eyebrow mb-2">WORKSPACE OVERVIEW</p><h1 className="page-title">Your knowledge, in one place.</h1><p className="page-subtitle">Manage the information behind your support answers and see what needs attention.</p></div>{workspaceId && <Link href="/dashboard/sources" className="action-link w-fit">＋ Add a source</Link>}</section>
@@ -42,3 +48,4 @@ export default function DashboardHome() {
     </>}
   </div>;
 }
+
