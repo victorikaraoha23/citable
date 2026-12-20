@@ -2,7 +2,6 @@
 import { workspaceHeaders } from "@/lib/workspace-client";
 
 import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface Brief {
@@ -57,7 +56,7 @@ export default function BriefPage() {
                     Create a workspace from the dashboard to see your weekly brief.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
-                    <Button asChild><a href="/dashboard">Set up workspace</a></Button>
+                    <a href="/dashboard" className="action-link">Set up workspace →</a>
                   </div>
                 </CardContent>
               </Card>
