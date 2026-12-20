@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 
 interface Brief {
   periodStart: string;
@@ -16,24 +15,20 @@ interface Brief {
 }
 
 export default function BriefPage() {
-  const [token, setToken] = useState("");
-  const [workspaceId, setWorkspaceId] = useState("");
+    const [workspaceId, setWorkspaceId] = useState("");
   const [brief, setBrief] = useState<Brief | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setToken(localStorage.getItem("citable_token") || "");
     setWorkspaceId(localStorage.getItem("citable_workspace") || "");
   }, []);
 
   const fetchBrief = async () => {
-    if (!token || !workspaceId) return;
+    if (!workspaceId) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/brief?workspaceId=${workspaceId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/brief?workspaceId=${workspaceId}`);
       if (!res.ok) throw new Error("Failed to load brief");
       const data = await res.json();
       setBrief(data);
@@ -45,23 +40,11 @@ export default function BriefPage() {
   };
 
   useEffect(() => {
-    if (token && workspaceId) fetchBrief();
-  }, [token, workspaceId]);
+    if (workspaceId) fetchBrief();
+  }, [workspaceId]);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
-          <div className="flex h-16 items-center justify-between px-4">
-            <div className="flex items-center gap-2">
-              <span className="text-primary font-bold text-xl">MG</span>
-              <span className="font-bold text-xl tracking-tight">MeterGuard</span>
-            </div>
-            <div className="ml-auto text-sm font-medium text-foreground">Brief</div>
-          </div>
-        </header>
-        <main className="flex-1 overflow-y-auto p-6">
-          <div className="max-w-4xl mx-auto">
+    <div className="max-w-4xl mx-auto">
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <h1 className="text-2xl font-bold text-foreground">Weekly Brief</h1>
@@ -71,42 +54,24 @@ export default function BriefPage() {
               </div>
               <div className="flex items-center gap-2">
                 <Badge
-                  variant={token && workspaceId ? "secondary" : "destructive"}
+                  variant={workspaceId ? "secondary" : "destructive"}
                 >
-                  {token && workspaceId ? "Connected" : "Not connected"}
+                  {workspaceId ? "Workspace ready" : "No workspace"}
                 </Badge>
               </div>
             </div>
 
-            {!token || !workspaceId ? (
+            {!workspaceId ? (
               <Card>
                 <CardContent className="p-6 text-center">
                   <h2 className="text-lg font-semibold mb-2 text-foreground">
                     Connect to view brief
                   </h2>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Enter your token and workspace ID to see your weekly brief.
+                    Create a workspace from the dashboard to see your weekly brief.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
-                    <Input
-                      placeholder="Token"
-                      value={token}
-                      onChange={(e) => {
-                        setToken(e.target.value);
-                        localStorage.setItem("citable_token", e.target.value);
-                      }}
-                    />
-                    <Input
-                      placeholder="Workspace ID"
-                      value={workspaceId}
-                      onChange={(e) => {
-                        setWorkspaceId(e.target.value);
-                        localStorage.setItem("citable_workspace", e.target.value);
-                      }}
-                    />
-                    <Button onClick={() => window.location.reload()}>
-                      Connect
-                    </Button>
+                    <Button asChild><a href="/dashboard">Set up workspace</a></Button>
                   </div>
                 </CardContent>
               </Card>
@@ -190,9 +155,6 @@ export default function BriefPage() {
                 )}
               </>
             )}
-          </div>
-        </main>
-      </div>
     </div>
   );
 }

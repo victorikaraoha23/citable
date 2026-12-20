@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { WorkspaceSetup } from "@/components/workspace-setup";
 
 const quickLinks = [
   { name: "Chat", href: "/dashboard/chat", icon: "💬" },
@@ -23,6 +24,8 @@ export default function DashboardHome() {
           Monitor gaps, review drafts, and manage your knowledge base.
         </p>
       </div>
+
+      <WorkspaceSetup />
 
       <div className="grid md:grid-cols-4 gap-6">
         {quickLinks.map((link) => {

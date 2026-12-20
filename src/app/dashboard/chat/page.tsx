@@ -20,8 +20,7 @@ interface Gap {
 }
 
 export default function ChatPage() {
-  const [token, setToken] = useState("");
-  const [workspaceId, setWorkspaceId] = useState("");
+    const [workspaceId, setWorkspaceId] = useState("");
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<Array<{
     question: string;
@@ -36,7 +35,6 @@ export default function ChatPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setToken(localStorage.getItem("citable_token") || "");
     setWorkspaceId(localStorage.getItem("citable_workspace") || "");
   }, []);
 
@@ -52,11 +50,8 @@ export default function ChatPage() {
     try {
       const res = await fetch("/api/ask", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ question: currentQuestion }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: currentQuestion, workspaceId }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message || "Request failed");
@@ -80,19 +75,7 @@ export default function ChatPage() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
-          <div className="flex h-16 items-center justify-between px-4">
-            <div className="flex items-center gap-2">
-              <span className="text-primary font-bold text-xl">MG</span>
-              <span className="font-bold text-xl tracking-tight">MeterGuard</span>
-            </div>
-            <div className="ml-auto text-sm font-medium text-foreground">Chat</div>
-          </div>
-        </header>
-        <main className="flex-1 overflow-y-auto p-6">
-          <div className="max-w-3xl mx-auto">
+    <div className="max-w-3xl mx-auto">
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <h1 className="text-2xl font-bold text-foreground">Ask Citable</h1>
@@ -102,42 +85,24 @@ export default function ChatPage() {
               </div>
               <div className="flex items-center gap-2">
                 <Badge
-                  variant={token && workspaceId ? "secondary" : "destructive"}
+                  variant={workspaceId ? "secondary" : "destructive"}
                 >
-                  {token && workspaceId ? "Connected" : "Not connected"}
+                  {workspaceId ? "Workspace ready" : "No workspace"}
                 </Badge>
               </div>
             </div>
 
-            {!token || !workspaceId ? (
+            {!workspaceId ? (
               <Card>
                 <CardContent className="p-6 text-center">
                   <h2 className="text-lg font-semibold mb-2 text-foreground">
                     Connect to start
                   </h2>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Enter your API token and workspace ID to use the chat.
+                    Create a workspace from the dashboard to use chat.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
-                    <Input
-                      placeholder="Token"
-                      value={token}
-                      onChange={(e) => {
-                        setToken(e.target.value);
-                        localStorage.setItem("citable_token", e.target.value);
-                      }}
-                    />
-                    <Input
-                      placeholder="Workspace ID"
-                      value={workspaceId}
-                      onChange={(e) => {
-                        setWorkspaceId(e.target.value);
-                        localStorage.setItem("citable_workspace", e.target.value);
-                      }}
-                    />
-                    <Button onClick={() => window.location.reload()}>
-                      Connect
-                    </Button>
+                    <Button asChild><a href="/dashboard">Set up workspace</a></Button>
                   </div>
                 </CardContent>
               </Card>
@@ -236,9 +201,6 @@ export default function ChatPage() {
               </div>
             </>
           )}
-        </div>
-      </main>
-    </div>
     </div>
   );
 }

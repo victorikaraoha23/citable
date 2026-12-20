@@ -15,8 +15,7 @@ interface Source {
 }
 
 export default function SourcesPage() {
-  const [token, setToken] = useState("");
-  const [workspaceId, setWorkspaceId] = useState("");
+    const [workspaceId, setWorkspaceId] = useState("");
   const [kind, setKind] = useState("md");
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -26,17 +25,14 @@ export default function SourcesPage() {
   const [sources, setSources] = useState<Source[]>([]);
 
   useEffect(() => {
-    setToken(localStorage.getItem("citable_token") || "");
     setWorkspaceId(localStorage.getItem("citable_workspace") || "");
   }, []);
 
   const fetchSources = async () => {
-    if (!token || !workspaceId) return;
+    if (!workspaceId) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/sources?workspaceId=${workspaceId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/sources?workspaceId=${workspaceId}`);
       if (!res.ok) throw new Error("Failed to load sources");
       const data = await res.json();
       setSources(data.sources || []);
@@ -48,8 +44,8 @@ export default function SourcesPage() {
   };
 
   useEffect(() => {
-    if (token && workspaceId) fetchSources();
-  }, [token, workspaceId]);
+    if (workspaceId) fetchSources();
+  }, [workspaceId]);
 
   const addSource = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,10 +60,7 @@ export default function SourcesPage() {
     try {
       const res = await fetch("/api/sources", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ workspaceId, title, kind, content }),
       });
       const data = await res.json();
@@ -75,6 +68,7 @@ export default function SourcesPage() {
       setSuccess(`Source "${title}" added with ${data.chunks.length} chunk(s).`);
       setTitle("");
       setContent("");
+      await fetchSources();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
@@ -83,19 +77,7 @@ export default function SourcesPage() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
-          <div className="flex h-16 items-center justify-between px-4">
-            <div className="flex items-center gap-2">
-              <span className="text-primary font-bold text-xl">MG</span>
-              <span className="font-bold text-xl tracking-tight">MeterGuard</span>
-            </div>
-            <div className="ml-auto text-sm font-medium text-foreground">Sources</div>
-          </div>
-        </header>
-        <main className="flex-1 overflow-y-auto p-6">
-          <div className="max-w-3xl mx-auto">
+    <div className="max-w-3xl mx-auto">
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <h1 className="text-2xl font-bold text-foreground">Source Library</h1>
@@ -105,42 +87,24 @@ export default function SourcesPage() {
               </div>
               <div className="flex items-center gap-2">
                 <Badge
-                  variant={token && workspaceId ? "secondary" : "destructive"}
+                  variant={workspaceId ? "secondary" : "destructive"}
                 >
-                  {token && workspaceId ? "Connected" : "Not connected"}
+                  {workspaceId ? "Workspace ready" : "No workspace"}
                 </Badge>
               </div>
             </div>
 
-            {!token || !workspaceId ? (
+            {!workspaceId ? (
               <Card>
                 <CardContent className="p-6 text-center">
                   <h2 className="text-lg font-semibold mb-2 text-foreground">
                     Connect to add sources
                   </h2>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Enter your token and workspace ID to add sources.
+                    Create a workspace from the dashboard to add sources.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
-                    <Input
-                      placeholder="Token"
-                      value={token}
-                      onChange={(e) => {
-                        setToken(e.target.value);
-                        localStorage.setItem("citable_token", e.target.value);
-                      }}
-                    />
-                    <Input
-                      placeholder="Workspace ID"
-                      value={workspaceId}
-                      onChange={(e) => {
-                        setWorkspaceId(e.target.value);
-                        localStorage.setItem("citable_workspace", e.target.value);
-                      }}
-                    />
-                    <Button onClick={() => window.location.reload()}>
-                      Connect
-                    </Button>
+                    <Button asChild><a href="/dashboard">Set up workspace</a></Button>
                   </div>
                 </CardContent>
               </Card>
@@ -220,9 +184,6 @@ export default function SourcesPage() {
                 )}
               </>
             )}
-          </div>
-        </main>
-      </div>
     </div>
   );
 }

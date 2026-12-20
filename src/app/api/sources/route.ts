@@ -2,7 +2,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
-import { verifyToken } from "@/lib/auth/token";
 import { extractSourceText } from "@/lib/ingest/parse-source";
 import { chunkText } from "@/lib/chunk-text";
 import { embedText } from "@/lib/embedding/embed";
@@ -11,16 +10,6 @@ import { eq } from "drizzle-orm";
 
 export async function GET(req: Request): Promise<Response> {
   try {
-    const authHeader = req.headers.get("authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Missing or invalid token" } },
-        { status: 401 }
-      );
-    }
-
-    const token = authHeader.substring(7);
-    await verifyToken(token);
 
     const url = new URL(req.url);
     const workspaceId = url.searchParams.get("workspaceId");
@@ -40,6 +29,7 @@ export async function GET(req: Request): Promise<Response> {
 
     return NextResponse.json({ sources: rows });
   } catch (err) {
+    console.error("Sources API failed:", err);
     return NextResponse.json(
       { error: { code: "INTERNAL_ERROR", message: "Something went wrong" } },
       { status: 500 }
@@ -49,20 +39,10 @@ export async function GET(req: Request): Promise<Response> {
 
 export async function POST(req: Request): Promise<Response> {
   try {
-    const authHeader = req.headers.get("authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Missing or invalid token" } },
-        { status: 401 }
-      );
-    }
-
-    const token = authHeader.substring(7);
-    await verifyToken(token);
 
     const { workspaceId, title, kind, content } = await req.json();
 
-    if (!workspaceId || !title || !kind || !content) {
+    if (!workspaceId || !title?.trim() || !kind || !content?.trim()) {
       return NextResponse.json(
         { error: { code: "VALIDATION_ERROR", message: "workspaceId, title, kind, and content are required" } },
         { status: 400 }
@@ -119,6 +99,7 @@ export async function POST(req: Request): Promise<Response> {
       chunks: newChunks,
     });
   } catch (err) {
+    console.error("Sources API failed:", err);
     return NextResponse.json(
       { error: { code: "INTERNAL_ERROR", message: "Something went wrong" } },
       { status: 500 }

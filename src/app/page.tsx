@@ -15,8 +15,8 @@ export default function LandingPage() {
             href="/"
             className="flex items-center gap-2"
           >
-            <span className="text-primary font-bold text-xl">MG</span>
-            <span className="font-bold text-xl tracking-tight">MeterGuard</span>
+            <span className="text-primary font-bold text-xl">C</span>
+            <span className="font-bold text-xl tracking-tight">Citable</span>
           </Link>
           <div className="hidden sm:flex items-center gap-6">
             {navLinks.map((link) => (
@@ -30,9 +30,8 @@ export default function LandingPage() {
             ))}
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm">Sign in</Button>
             <Button asChild>
-              <Link href="/pricing">Start free</Link>
+              <Link href="/dashboard">Open dashboard</Link>
             </Button>
           </div>
         </div>
@@ -53,8 +52,8 @@ export default function LandingPage() {
             your approval. The gap brief is the product.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button size="lg" className="w-full sm:w-auto">
-              Start free
+            <Button size="lg" className="w-full sm:w-auto" asChild>
+              <Link href="/dashboard">Get started</Link>
             </Button>
             <Button variant="outline" size="lg" asChild>
               <Link href="/pricing">View pricing</Link>
@@ -144,7 +143,7 @@ export default function LandingPage() {
 
       <footer className="border-t border-border bg-background py-12 px-6 text-center">
         <p className="text-sm text-muted-foreground">
-          MeterGuard. Read-only billing reconciliation.
+          Citable helps support teams build reliable, source-backed answers from their documentation.
         </p>
       </footer>
     </div>

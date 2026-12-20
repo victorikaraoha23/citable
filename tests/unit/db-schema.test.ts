@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import {
-  user,
   workspace,
   source,
   chunk,
@@ -13,7 +12,6 @@ import {
 
 describe("db schema", () => {
   it("exports all core tables", () => {
-    expect(user).toBeDefined();
     expect(workspace).toBeDefined();
     expect(source).toBeDefined();
     expect(chunk).toBeDefined();
@@ -24,13 +22,6 @@ describe("db schema", () => {
     expect(brief).toBeDefined();
   });
 
-  it("user table has expected columns", () => {
-    expect((user as any).id).toBeDefined();
-    expect((user as any).email).toBeDefined();
-    expect((user as any).passwordHash).toBeDefined();
-    expect((user as any).workspaceId).toBeDefined();
-    expect((user as any).createdAt).toBeDefined();
-  });
 
   it("workspace table has expected columns", () => {
     expect((workspace as any).id).toBeDefined();

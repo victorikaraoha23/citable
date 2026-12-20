@@ -2,27 +2,17 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
-import { verifyToken } from "@/lib/auth/token";
 import { getDb, draft, gap, source, chunk } from "@/lib/db";
-import { eq } from "drizzle-orm";
+import { embedText } from "@/lib/embedding/embed";
+import { eq, and } from "drizzle-orm";
 
 export async function POST(req: Request): Promise<Response> {
   try {
-    const authHeader = req.headers.get("authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Missing or invalid token" } },
-        { status: 401 }
-      );
-    }
 
-    const token = authHeader.substring(7);
-    await verifyToken(token);
-
-    const { draftId } = await req.json();
-    if (!draftId) {
+    const { draftId, workspaceId } = await req.json();
+    if (!draftId || !workspaceId) {
       return NextResponse.json(
-        { error: { code: "VALIDATION_ERROR", message: "draftId is required" } },
+        { error: { code: "VALIDATION_ERROR", message: "draftId and workspaceId are required" } },
         { status: 400 }
       );
     }
@@ -44,7 +34,7 @@ export async function POST(req: Request): Promise<Response> {
     const [gapRow] = await db
       .select()
       .from(gap)
-      .where(eq(gap.id, existingDraft.gapId));
+      .where(and(eq(gap.id, existingDraft.gapId), eq(gap.workspaceId, workspaceId)));
 
     if (!gapRow) {
       return NextResponse.json(
@@ -64,13 +54,14 @@ export async function POST(req: Request): Promise<Response> {
       })
       .returning();
 
+    const embedding = await embedText(existingDraft.text);
     const [newChunk] = await db
       .insert(chunk)
       .values({
         sourceId: newSource.id,
         ordinal: 0,
         text: existingDraft.text,
-        embedding: null,
+        embedding: JSON.stringify(embedding),
         anchor: `source-${newSource.id}`,
       })
       .returning();
@@ -78,7 +69,7 @@ export async function POST(req: Request): Promise<Response> {
     await db
       .update(gap)
       .set({ status: "closed" })
-      .where(eq(gap.id, existingDraft.gapId));
+      .where(and(eq(gap.id, existingDraft.gapId), eq(gap.workspaceId, workspaceId)));
 
     await db
       .update(draft)
@@ -91,6 +82,7 @@ export async function POST(req: Request): Promise<Response> {
       gap: { id: gapRow.id, status: "closed" },
     });
   } catch (err) {
+    console.error("Draft approval API failed:", err);
     return NextResponse.json(
       { error: { code: "INTERNAL_ERROR", message: "Something went wrong" } },
       { status: 500 }

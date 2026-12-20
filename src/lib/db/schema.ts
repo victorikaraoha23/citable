@@ -1,15 +1,5 @@
 import { pgTable, uuid, text, timestamp, jsonb, integer } from "drizzle-orm/pg-core";
 
-export const user = pgTable("user", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  email: text("email").notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
-  workspaceId: uuid("workspace_id")
-    .notNull()
-    .references(() => workspace.id),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
-
 export const workspace = pgTable("workspace", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
