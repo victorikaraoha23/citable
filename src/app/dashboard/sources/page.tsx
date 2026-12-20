@@ -1,22 +1,14 @@
 "use client";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { workspaceHeaders } from "@/lib/workspace-client";
 
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-interface Source {
-  id: string;
-  title: string;
-  kind: string;
-  addedAt: string;
-  status: string;
-}
+type Source = { id: string; title: string; kind: string; addedAt: string; status: string };
+const formats = [{ value: "url", label: "Website URL" }, { value: "pdf", label: "PDF" }, { value: "md", label: "Markdown" }, { value: "draft", label: "Text" }];
 
 export default function SourcesPage() {
-    const [workspaceId, setWorkspaceId] = useState("");
-  const [kind, setKind] = useState("md");
+  const [workspaceId, setWorkspaceId] = useState("");
+  const [kind, setKind] = useState("url");
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -25,187 +17,55 @@ export default function SourcesPage() {
   const [success, setSuccess] = useState("");
   const [sources, setSources] = useState<Source[]>([]);
 
-  useEffect(() => {
-    setWorkspaceId(localStorage.getItem("citable_workspace") || "");
-  }, []);
-
-  const fetchSources = async () => {
+  useEffect(() => { setWorkspaceId(localStorage.getItem("citable_workspace") || ""); }, []);
+  const fetchSources = useCallback(async () => {
     if (!workspaceId) return;
-    setLoading(true);
     try {
-      const res = await fetch(`/api/sources?workspaceId=${workspaceId}`, { headers: workspaceHeaders() });
-      if (!res.ok) throw new Error("Failed to load sources");
-      const data = await res.json();
+      const response = await fetch(`/api/sources?workspaceId=${encodeURIComponent(workspaceId)}`, { headers: workspaceHeaders() });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error?.message || "Could not load your sources.");
       setSources(data.sources || []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (workspaceId) fetchSources();
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not load your sources."); }
   }, [workspaceId]);
+  useEffect(() => { void fetchSources(); }, [fetchSources]);
 
-  const addSource = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if ((kind === "pdf" && !selectedFile) || (kind !== "pdf" && !content.trim()) || (kind === "md" || kind === "draft") && !title.trim()) {
-      setError(kind === "pdf" ? "Choose a PDF file." : kind === "url" ? "Enter a website URL." : "Title and content are required.");
-      return;
-    }
-    setLoading(true);
-    setError("");
-    setSuccess("");
-
+  async function addSource(event: React.FormEvent) {
+    event.preventDefault(); setLoading(true); setError(""); setSuccess("");
+    if (kind === "pdf" && !selectedFile) { setError("Choose a PDF file to continue."); setLoading(false); return; }
+    if (kind !== "pdf" && !content.trim()) { setError(kind === "url" ? "Enter a website URL." : "Paste the document content."); setLoading(false); return; }
+    if ((kind === "md" || kind === "draft") && !title.trim()) { setError("Add a title for this document."); setLoading(false); return; }
     try {
-      let res: Response;
+      let response: Response;
       if (kind === "pdf") {
-        const form = new FormData();
-        form.set("workspaceId", workspaceId);
-        form.set("title", title);
-        form.set("file", selectedFile as File);
-        res = await fetch("/api/sources", { method: "POST", headers: workspaceHeaders(), body: form });
+        const form = new FormData(); form.set("workspaceId", workspaceId); form.set("title", title); form.set("file", selectedFile as File);
+        response = await fetch("/api/sources", { method: "POST", headers: workspaceHeaders(), body: form });
       } else {
-        res = await fetch("/api/sources", {
-          method: "POST", headers: { "Content-Type": "application/json", ...workspaceHeaders() },
-          body: JSON.stringify({ workspaceId, title, kind, content }),
-        });
+        response = await fetch("/api/sources", { method: "POST", headers: { "Content-Type": "application/json", ...workspaceHeaders() }, body: JSON.stringify({ workspaceId, title, kind, content }) });
       }
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || "Request failed");
-      setSuccess(`Source "${data.source.title}" added successfully.`);
-      setTitle("");
-      setContent("");
-      setSelectedFile(null);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error?.message || "Could not import this source.");
+      setSuccess(`${data.source.title} was added to your knowledge base.`); setTitle(""); setContent(""); setSelectedFile(null);
       await fetchSources();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
-    } finally {
-      setLoading(false);
-    }
-  };
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not import this source."); }
+    finally { setLoading(false); }
+  }
 
-  return (
-    <div className="mx-auto max-w-4xl space-y-7">
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <h1 className="page-title">Source Library</h1>
-                <p className="text-sm text-muted-foreground">
-                  Add docs your bot can learn from.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge
-                  variant={workspaceId ? "secondary" : "destructive"}
-                >
-                  {workspaceId ? "Workspace ready" : "No workspace"}
-                </Badge>
-              </div>
-            </div>
-
-            {!workspaceId ? (
-              <Card>
-                <CardContent className="p-6 text-center">
-                  <h2 className="text-lg font-semibold mb-2 text-foreground">
-                    Connect to add sources
-                  </h2>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Create a workspace from the dashboard to add sources.
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
-                    <Button asChild><a href="/dashboard">Set up workspace</a></Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ) : (
-              <>
-                {error && (
-                  <Card>
-                    <CardContent className="p-4">
-                      <p className="text-sm text-rose-600">{error}</p>
-                    </CardContent>
-                  </Card>
-                )}
-                {success && (
-                  <Card>
-                    <CardContent className="p-4">
-                      <p className="text-sm text-emerald-600">{success}</p>
-                    </CardContent>
-                  </Card>
-                )}
-                <form onSubmit={addSource} className="space-y-3">
-                  <div>
-                    <label className="text-xs block mb-1 text-muted-foreground">Kind</label>
-                    <select
-                      className="field"
-                      value={kind}
-                      onChange={(e) => setKind(e.target.value)}
-                    >
-                      <option value="md">Markdown</option>
-                      <option value="draft">Draft text</option>
-                      <option value="url">Website URL</option>
-                      <option value="pdf">PDF document</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs block mb-1 text-muted-foreground">Title</label>
-                    <Input
-                      className="w-full"
-                      value={title}
-                      placeholder={kind === "url" || kind === "pdf" ? "Optional — use the page or file name" : "e.g. Refund policy"}
-                      onChange={(e) => setTitle(e.target.value)}
-                    />
-                  </div>
-                  {kind === "pdf" ? (
-                    <div>
-                      <label className="text-xs block mb-1 text-muted-foreground">PDF file (up to 4 MB, 100 pages)</label>
-                      <Input type="file" accept="application/pdf,.pdf" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} />
-                      <p className="mt-1 text-xs text-muted-foreground">Scanned PDFs without selectable text are not supported yet.</p>
-                    </div>
-                  ) : (
-                    <div>
-                      <label className="text-xs block mb-1 text-muted-foreground">{kind === "url" ? "Website URL" : "Content"}</label>
-                      {kind === "url" ? (
-                        <>
-                          <Input className="w-full" type="url" placeholder="https://example.com/help/article" value={content} onChange={(e) => setContent(e.target.value)} />
-                          <p className="mt-1 text-xs text-muted-foreground">Imports one public webpage at a time, not an entire website.</p>
-                        </>
-                      ) : (
-                        <textarea className="field" rows={6} value={content} onChange={(e) => setContent(e.target.value)} />
-                      )}
-                    </div>
-                  )}
-                  <Button
-                    className="w-full"
-                    disabled={loading || (kind === "pdf" ? !selectedFile : !content.trim()) || ((kind === "md" || kind === "draft") && !title.trim())}
-                  >
-                    {loading ? "Importing…" : "Add Source"}
-                  </Button>
-                </form>
-
-                {sources.length > 0 && (
-                  <div className="mt-8">
-                    <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-                      Recent sources
-                    </h2>
-                    <div className="space-y-2">
-                      {sources.map((s: Source) => (
-                        <Card key={s.id} className="p-3">
-                          <div className="flex justify-between items-start">
-                            <div>
-                              <p className="text-sm font-medium text-foreground">{s.title}</p>
-                              <p className="text-xs text-muted-foreground">{s.kind.toUpperCase()} • {s.status}</p>
-                            </div>
-                            <Badge variant="secondary">{s.kind.toUpperCase()}</Badge>
-                          </div>
-                        </Card>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-    </div>
-  );
+  return <div className="space-y-6">
+    <div className="page-header mb-0"><div><p className="eyebrow mb-2">KNOWLEDGE LIBRARY</p><h1 className="page-title">Sources</h1><p className="page-subtitle">Add the documents Citable should use when answering questions. Keep your information in one place.</p></div><span className="rounded-md border border-border bg-card px-3 py-2 text-[11px] font-medium text-muted-foreground">{sources.length} {sources.length === 1 ? "source" : "sources"}</span></div>
+    {!workspaceId ? <div className="surface p-8 text-center"><h2 className="text-[15px] font-semibold">Set up a workspace first</h2><p className="mx-auto mt-2 max-w-sm text-[12px] leading-5 text-muted-foreground">Your source library belongs to a workspace. Create one before adding documents.</p><Link href="/dashboard" className="action-link mt-5">Go to overview →</Link></div> : <>
+      {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-[11px] text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/20 dark:text-rose-300">{error}</div>}
+      {success && <div role="status" className="rounded-lg border border-[#d6e7da] bg-[#f1f8f2] px-4 py-3 text-[11px] text-[#286141] dark:border-[#31533d] dark:bg-[#1c3023] dark:text-[#c5e6ce]">{success}</div>}
+      <div className="grid items-start gap-5 lg:grid-cols-[.9fr_1.1fr]">
+        <section className="surface overflow-hidden"><div className="border-b border-border px-5 py-4"><p className="text-[13px] font-semibold">Add a source</p><p className="mt-1 text-[11px] text-muted-foreground">Choose the format that matches your document.</p></div><form onSubmit={addSource} className="space-y-4 p-5">
+          <div><label className="mb-2 block text-[10px] font-semibold text-muted-foreground">SOURCE TYPE</label><div className="grid grid-cols-2 gap-2">{formats.map(format=><button type="button" key={format.value} onClick={()=>{setKind(format.value);setContent("");setSelectedFile(null);}} className={`h-9 rounded-md border px-3 text-[11px] font-medium transition ${kind===format.value?"border-[#9bbba4] bg-[#edf4ef] text-[#245b39] dark:border-[#426d50] dark:bg-[#20392a] dark:text-[#c9ecd4]":"border-border bg-background text-muted-foreground hover:bg-muted"}`}>{format.label}</button>)}</div></div>
+          {(kind === "md" || kind === "draft" || kind === "pdf") && <div><label htmlFor="source-title" className="mb-1.5 block text-[10px] font-semibold text-muted-foreground">DOCUMENT TITLE {kind === "pdf" && <span className="font-normal">(optional)</span>}</label><input id="source-title" className="field" value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. Refund and cancellation policy" maxLength={180}/></div>}
+          {kind === "url" ? <div><label htmlFor="source-url" className="mb-1.5 block text-[10px] font-semibold text-muted-foreground">PUBLIC WEBPAGE URL</label><input id="source-url" className="field" type="url" value={content} onChange={e=>setContent(e.target.value)} placeholder="https://yourcompany.com/help/refunds"/><p className="mt-2 text-[10px] leading-5 text-muted-foreground">Imports one public page at a time. Use your help centre's main pages and key articles.</p></div> : kind === "pdf" ? <div><label htmlFor="source-file" className="mb-1.5 block text-[10px] font-semibold text-muted-foreground">PDF DOCUMENT</label><input id="source-file" className="field file:mr-3 file:rounded-md file:border-0 file:bg-[#edf4ef] file:px-3 file:py-1.5 file:text-[10px] file:font-semibold file:text-[#286141]" type="file" accept="application/pdf,.pdf" onChange={e=>setSelectedFile(e.target.files?.[0] || null)}/><p className="mt-2 text-[10px] text-muted-foreground">PDFs up to 4 MB and 100 pages. Scanned image-only PDFs are not supported.</p></div> : <div><label htmlFor="source-content" className="mb-1.5 block text-[10px] font-semibold text-muted-foreground">DOCUMENT CONTENT</label><textarea id="source-content" className="field min-h-40 resize-y" value={content} onChange={e=>setContent(e.target.value)} placeholder={kind === "md" ? "Paste Markdown content here…" : "Paste the answer or internal guidance…"}/><p className="mt-2 text-[10px] text-muted-foreground">Use clear headings and concise, accurate information.</p></div>}
+          <button type="submit" disabled={loading || !workspaceId} className="action-link w-full disabled:cursor-not-allowed disabled:opacity-50">{loading ? "Adding to your library…" : "Add to knowledge base →"}</button>
+        </form></section>
+        <section className="surface overflow-hidden"><div className="flex items-center justify-between border-b border-border px-5 py-4"><div><p className="text-[13px] font-semibold">Your documents</p><p className="mt-1 text-[11px] text-muted-foreground">Information currently available to Citable.</p></div><button onClick={()=>void fetchSources()} className="rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold text-muted-foreground hover:bg-muted">Refresh ↻</button></div>
+          {sources.length === 0 ? <div className="px-5 py-14 text-center"><span className="mx-auto grid h-10 w-10 place-items-center rounded-lg bg-[#edf4ef] text-[18px] text-[#286141] dark:bg-[#20392a] dark:text-[#bfe4cb]">▤</span><p className="mt-4 text-[12px] font-semibold">Your library is empty</p><p className="mx-auto mt-1 max-w-xs text-[11px] leading-5 text-muted-foreground">Add a help article, policy, FAQ, or guide. Citable will make it searchable.</p></div> : <div className="divide-y divide-border">{sources.map(source=><div key={source.id} className="flex items-center gap-3 px-5 py-4"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#f0f3f1] text-[10px] font-bold uppercase text-[#617168] dark:bg-white/[.06] dark:text-[#b7c4bb]">{source.kind === "url" ? "↗" : source.kind === "pdf" ? "PDF" : "MD"}</span><div className="min-w-0 flex-1"><p className="truncate text-[12px] font-semibold">{source.title}</p><p className="mt-1 text-[10px] text-muted-foreground">{source.kind.toUpperCase()} · {new Date(source.addedAt).toLocaleDateString()}</p></div><span className={`rounded-md px-2 py-1 text-[9px] font-semibold ${source.status === "ready" ? "bg-[#edf4ef] text-[#286141] dark:bg-[#20392a] dark:text-[#c7e8d0]" : source.status === "failed" ? "bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300" : "bg-[#f4f1e9] text-[#8a713f] dark:bg-[#39301f] dark:text-[#d6c18f]"}`}>{source.status === "ready" ? "Ready" : source.status === "failed" ? "Failed" : "Processing"}</span></div>)}</div>}
+        </section>
+      </div>
+    </>}
+  </div>;
 }
