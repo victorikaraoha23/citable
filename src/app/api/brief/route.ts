@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { getDb, gap, source, question } from "@/lib/db";
 import { eq, gte, and } from "drizzle-orm";
+import { summarizeWeeklyBrief } from "@/lib/brief/summarize";
 
 export async function GET(req: Request): Promise<Response> {
   try {
@@ -29,38 +30,21 @@ export async function GET(req: Request): Promise<Response> {
       .innerJoin(question, eq(question.id, gap.questionId))
       .where(and(eq(gap.workspaceId, workspaceId), gte(gap.createdAt, periodStart)));
 
-    const gapsOpened = gaps.filter((g) => g.status === "open").length;
-    const gapsClosed = gaps.filter((g) => g.status === "closed").length;
-
-    const questionCounts: Record<string, number> = {};
-    for (const g of gaps) {
-      const q = g.questionText;
-      if (q) {
-        questionCounts[q] = (questionCounts[q] || 0) + 1;
-      }
-    }
-    const topQuestions = Object.entries(questionCounts)
-      .map(([question, count]) => ({ question, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
-
     const newDocs = await db
-      .select()
+      .select({ status: source.status })
       .from(source)
-      .where(
-        and(
-          eq(source.workspaceId, workspaceId),
-          gte(source.addedAt, periodStart)
-        )
-      );
+      .where(and(
+        eq(source.workspaceId, workspaceId),
+        eq(source.status, "ready"),
+        gte(source.addedAt, periodStart)
+      ));
+
+    const summary = summarizeWeeklyBrief(gaps, newDocs);
 
     return NextResponse.json({
       periodStart: periodStart.toISOString(),
       periodEnd: now.toISOString(),
-      gapsOpened,
-      gapsClosed,
-      topQuestions,
-      newDocs: newDocs.length,
+      ...summary,
     });
   } catch (err) {
     console.error("Brief API failed:", err);
