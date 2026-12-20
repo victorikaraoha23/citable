@@ -30,7 +30,7 @@ export default function DashboardHome() {
 
   return <div className="space-y-8">
     <section className="page-header mb-0"><div><p className="eyebrow mb-2">WORKSPACE OVERVIEW</p><h1 className="page-title">Your knowledge, in one place.</h1><p className="page-subtitle">Manage the information behind your support answers and see what needs attention.</p></div>{workspaceId && <Link href="/dashboard/sources" className="action-link w-fit">＋ Add a source</Link>}</section>
-    <WorkspaceSetup />
+    <WorkspaceSetup onWorkspaceChange={(id) => { setWorkspaceId(id); if (!id) setSummary({ sources: 0, gaps: 0, widgetReady: false }); }} />
     {workspaceId && <>
       <section className="grid gap-3 sm:grid-cols-3">
         <div className="surface p-4 sm:p-5"><div className="flex items-center justify-between"><span className="text-[11px] font-medium text-muted-foreground">Knowledge sources</span><span className="text-[15px] text-[#477755]">▤</span></div><p className="mt-3 text-[29px] font-semibold tracking-[-.05em]">{loading ? "—" : summary.sources}</p><p className="mt-1 text-[10px] text-muted-foreground">Documents available to Citable</p></div>
