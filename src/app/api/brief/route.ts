@@ -25,10 +25,14 @@ export async function GET(req: Request): Promise<Response> {
     const db = getDb();
 
     const gaps = await db
-      .select({ status: gap.status, questionText: question.text })
+      .select({ status: gap.status })
       .from(gap)
-      .innerJoin(question, eq(question.id, gap.questionId))
       .where(and(eq(gap.workspaceId, workspaceId), gte(gap.createdAt, periodStart)));
+
+    const questions = await db
+      .select({ text: question.text })
+      .from(question)
+      .where(and(eq(question.workspaceId, workspaceId), gte(question.askedAt, periodStart)));
 
     const newDocs = await db
       .select({ status: source.status })
@@ -39,7 +43,7 @@ export async function GET(req: Request): Promise<Response> {
         gte(source.addedAt, periodStart)
       ));
 
-    const summary = summarizeWeeklyBrief(gaps, newDocs);
+    const summary = summarizeWeeklyBrief(gaps, questions.map((row) => row.text), newDocs);
 
     return NextResponse.json({
       periodStart: periodStart.toISOString(),

@@ -1,16 +1,15 @@
 export interface BriefGap {
   status: string;
-  questionText: string;
 }
 
 export interface BriefSource {
   status: string;
 }
 
-export function summarizeWeeklyBrief(gaps: BriefGap[], sources: BriefSource[]) {
+export function summarizeWeeklyBrief(gaps: BriefGap[], questions: string[], sources: BriefSource[]) {
   const questionCounts = new Map<string, number>();
-  for (const gap of gaps) {
-    const question = gap.questionText.trim();
+  for (const rawQuestion of questions) {
+    const question = rawQuestion.trim();
     if (question) questionCounts.set(question, (questionCounts.get(question) || 0) + 1);
   }
 

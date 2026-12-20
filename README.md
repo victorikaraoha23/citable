@@ -1,6 +1,6 @@
 # Citable
 
-Self-improving support chatbot with citations. Upload your company's docs — help center, FAQ, handbook, README, support macros — and Citable turns them into a chat widget that answers customer and internal questions with citations back to the exact source. Every time it can't answer confidently, it logs the gap, drafts a suggested answer, and puts it in a weekly gap brief for you to approve. Approved answers go back into the knowledge base, so the bot gets smarter over time.
+Self-improving support chatbot with citations. Add your company's docs — help center, FAQ, handbook, README, support macros — and Citable turns them into a chat experience that answers questions with citations back to the exact source. Every time it can't answer confidently, it logs the gap, drafts a suggested answer, and puts it in a weekly gap brief for you to approve. Approved answers go back into the knowledge base, so the bot gets smarter over time. The embeddable website widget is not available yet.
 
 ## The wedge
 
@@ -8,7 +8,7 @@ Most chatbots answer badly and silently. Citable tells you exactly what it doesn
 
 ## Core concepts
 
-- **Source** — a document the bot can draw from (markdown, PDF text, or draft text).
+- **Source** — a document or public webpage the bot can draw from (Markdown, selectable PDF text, a public URL, or draft text).
 - **Chunk** — a slice of a source with an embedding and a citation anchor.
 - **Question** — anything asked to the bot, with its answer, citations, and confidence.
 - **Gap** — a question the bot couldn't answer confidently.
@@ -20,7 +20,7 @@ Most chatbots answer badly and silently. Citable tells you exactly what it doesn
 ```
 Web app (Next.js 14 App Router)
   ├── Workspace setup (authentication intentionally deferred)
-  ├── Source library (add markdown / PDF / draft text)
+  ├── Source library (add Markdown / PDF / public webpage URL / draft text)
   ├── Chat panel (ask a question, see answer + citations)
   ├── Gaps feed + draft editor
   └── Weekly brief
@@ -28,7 +28,8 @@ Web app (Next.js 14 App Router)
         ▼
 API layer (Next.js route handlers)
   ├── POST /api/workspaces (create workspace)
-  ├── POST /api/sources   (create + list)
+  ├── POST /api/sources   (ingest Markdown, PDF, public URL, or draft text)
+  ├── GET  /api/sources   (list source metadata)
   ├── POST /api/ask       (retrieval + LLM answer + gap logging)
   ├── GET  /api/gaps      (open gaps with drafts)
   ├── POST /api/drafts/approve (promote draft to source)
@@ -134,9 +135,10 @@ You must provision a Neon Postgres database and set `DATABASE_URL` and `OPENROUT
 
 ## Known limitations
 
-- No vector database — retrieval uses brute-force cosine similarity over all chunks (limited to 1,000 chunks per query). Suitable for small-to-medium knowledge bases.
-- URL sources are not auto-fetched; content must be pasted directly.
-- PDF parsing extracts text only (no images/tables).
+- No vector database — retrieval uses brute-force cosine similarity over all chunks (limited to 5,000 chunks per query). Suitable for small-to-medium knowledge bases.
+- PDF uploads are limited to 4 MB and 100 pages; parsing extracts selectable text only (no OCR, images, or reliable table extraction).
+- URL import fetches one public HTTP/HTTPS page at a time; it does not crawl a whole site, follow private-network addresses, or import unsupported binary content.
+- The embeddable website chat widget is not implemented yet; chat currently runs inside the Citable dashboard.
 - No account system or multi-user roles; a workspace ID is stored in the current browser only.
 - No Stripe billing integration — pricing page is configured but payment processing is not implemented.
 - UI component tests require jsdom setup (not yet configured).
