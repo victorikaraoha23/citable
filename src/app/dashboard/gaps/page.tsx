@@ -1,175 +1,184 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
+interface DraftView { title: string; body: string; notes: string }
 interface Gap {
   id: string;
   questionText: string;
+  answerText: string;
+  confidence: number;
   reason: string;
   status: string;
-  draftText?: string;
-  draftId?: string | null;
+  draftId: string | null;
+  draft: DraftView | null;
 }
 
 export default function GapsPage() {
-    const [workspaceId, setWorkspaceId] = useState("");
+  const [workspaceId, setWorkspaceId] = useState("");
   const [gaps, setGaps] = useState<Gap[]>([]);
   const [loading, setLoading] = useState(false);
+  const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState<Record<string, DraftView>>({});
 
   useEffect(() => {
     setWorkspaceId(localStorage.getItem("citable_workspace") || "");
   }, []);
 
-  const fetchGaps = async () => {
+  const fetchGaps = useCallback(async () => {
     if (!workspaceId) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/gaps?workspaceId=${workspaceId}`);
+      const res = await fetch(`/api/gaps?workspaceId=${encodeURIComponent(workspaceId)}`);
       if (!res.ok) throw new Error("Failed to load gaps");
       const data = await res.json();
-      setGaps(data.gaps || []);
+      const next: Gap[] = data.gaps || [];
+      setGaps(next);
+      setEditing(Object.fromEntries(next.filter((g) => g.draft).map((g) => [g.id, g.draft!])));
+      setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
+      setError(err instanceof Error ? err.message : "Could not load gaps");
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    if (workspaceId) fetchGaps();
   }, [workspaceId]);
 
-  const approveDraft = async (draftId: string) => {
-    setLoading(true);
+  useEffect(() => { if (workspaceId) void fetchGaps(); }, [workspaceId, fetchGaps]);
+
+  const generateDraft = async (gapId: string) => {
+    setBusyId(gapId); setError("");
     try {
-      const res = await fetch("/api/drafts/approve", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ draftId, workspaceId }),
+      const res = await fetch(`/api/gaps/${gapId}/draft`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceId }),
       });
-      if (!res.ok) throw new Error("Failed to approve draft");
-      setGaps((prev) => prev.map((g) => (g.draftId === draftId ? { ...g, status: "closed" } : g)));
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "Could not generate a draft");
+      await fetchGaps();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
-    } finally {
-      setLoading(false);
-    }
+      setError(err instanceof Error ? err.message : "Could not generate a draft");
+    } finally { setBusyId(""); }
+  };
+
+  const saveDraft = async (gap: Gap) => {
+    const value = editing[gap.id];
+    if (!value || !gap.draftId) return;
+    setBusyId(gap.id); setError("");
+    try {
+      const res = await fetch(`/api/drafts/${gap.draftId}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceId, ...value }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "Could not save draft");
+      await fetchGaps();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save draft");
+    } finally { setBusyId(""); }
+  };
+
+  const approveDraft = async (gap: Gap) => {
+    if (!gap.draftId) return;
+    setBusyId(gap.id); setError("");
+    try {
+      const current = editing[gap.id] || gap.draft;
+      if (!current) throw new Error("Draft content is missing");
+      const saveRes = await fetch(`/api/drafts/${gap.draftId}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceId, ...current }),
+      });
+      const saveData = await saveRes.json();
+      if (!saveRes.ok) throw new Error(saveData.error?.message || "Could not save draft changes");
+      const res = await fetch("/api/drafts/approve", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ draftId: gap.draftId, workspaceId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "Could not approve draft");
+      await fetchGaps();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not approve draft");
+    } finally { setBusyId(""); }
   };
 
   return (
     <div className="mx-auto max-w-5xl space-y-7">
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <h1 className="page-title">Gaps Feed</h1>
-                <p className="text-sm text-muted-foreground">
-                  Questions the bot couldn't answer confidently.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge
-                  variant={workspaceId ? "secondary" : "destructive"}
-                >
-                  {workspaceId ? "Workspace ready" : "No workspace"}
-                </Badge>
-              </div>
-            </div>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="page-title">Knowledge gaps</h1>
+          <p className="text-sm text-muted-foreground">Questions your documentation could not answer confidently. Review the suggested fix before it becomes part of your knowledge base.</p>
+        </div>
+        <Badge variant={workspaceId ? "secondary" : "destructive"}>{workspaceId ? "Workspace ready" : "No workspace"}</Badge>
+      </div>
 
-            {!workspaceId ? (
-              <Card>
-                <CardContent className="p-6 text-center">
-                  <h2 className="text-lg font-semibold mb-2 text-foreground">
-                    Connect to view gaps
-                  </h2>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Create a workspace from the dashboard to review gaps.
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
-                    <Button asChild><a href="/dashboard">Set up workspace</a></Button>
+      {!workspaceId ? (
+        <Card><CardContent className="p-6 text-center">
+          <h2 className="mb-2 text-lg font-semibold">Set up a workspace first</h2>
+          <p className="mb-4 text-sm text-muted-foreground">Your unanswered questions will appear here.</p>
+          <Button asChild><a href="/dashboard">Go to dashboard</a></Button>
+        </CardContent></Card>
+      ) : (
+        <>
+          {error && <Card><CardContent className="p-4"><p className="text-sm text-rose-600">{error}</p></CardContent></Card>}
+          {loading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading gaps…</p> :
+            gaps.length === 0 ? <Card><CardContent className="p-8 text-center">
+              <p className="font-medium">No open knowledge gaps</p>
+              <p className="mt-1 text-sm text-muted-foreground">Questions the bot cannot answer will appear here.</p>
+            </CardContent></Card> :
+            <div className="space-y-4">
+              {gaps.map((g) => {
+                const value = editing[g.id] || g.draft || { title: "", body: "", notes: "" };
+                return <Card key={g.id}><CardContent className="space-y-4 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Badge variant={g.reason === "not_covered" ? "destructive" : "secondary"}>{g.reason.replaceAll("_", " ")}</Badge>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground">Answer confidence: {Math.max(0, Math.min(100, g.confidence))}%</span>
+                      <Badge variant="outline">{g.status}</Badge>
+                    </div>
                   </div>
-                </CardContent>
-              </Card>
-            ) : (
-              <>
-                {error && (
-                  <Card>
-                    <CardContent className="p-4">
-                      <p className="text-sm text-rose-600">{error}</p>
-                    </CardContent>
-                  </Card>
-                )}
-                {loading ? (
-                  <p className="text-sm text-muted-foreground text-center py-8">
-                    Loading gaps…
-                  </p>
-                ) : gaps.length === 0 ? (
-                  <Card>
-                    <CardContent className="p-8 text-center">
-                      <p className="text-muted-foreground">
-                        No gaps. Your docs are covering all questions.
-                      </p>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  <div className="space-y-3">
-                    {gaps.map((g) => (
-                      <Card key={g.id} className="border-b border-border last:border-0">
-                        <CardContent className="p-5">
-                          <div className="flex justify-between items-start mb-2">
-                            <Badge
-                              variant={
-                                g.reason === "not_covered"
-                                  ? "destructive"
-                                  : g.reason === "low_confidence"
-                                  ? "outline"
-                                  : "secondary"
-                              }
-                            >
-                              {g.reason.replace("_", " ").replace(/\b\w/g, (l) => l.toUpperCase())}
-                            </Badge>
-                            <Badge variant="secondary">{g.status}</Badge>
-                          </div>
-                          <p className="text-foreground text-sm mb-3">
-                            {g.questionText}
-                          </p>
-                          {g.draftText && (
-                            <div className="bg-card rounded-xl border border-border bg-muted/50 p-4 mb-3">
-                              <h4 className="text-xs font-semibold text-foreground mb-1">
-                                Draft answer
-                              </h4>
-                              <p className="text-sm text-muted-foreground">
-                                {g.draftText}
-                              </p>
-                            </div>
-                          )}
-                          {g.status === "open" && g.draftText ? (
-                            <Button
-                              onClick={() => g.draftId && approveDraft(g.draftId)}
-                              className="text-xs bg-primary text-primary-foreground px-3 py-1.5 rounded hover:bg-primary/90"
-                            >
-                              Approve draft
-                            </Button>
-                          ) : (
-                            g.status === "closed" ? (
-                              <span className="text-xs text-emerald-600 font-medium">
-                                Approved & closed
-                              </span>
-                            ) : (
-                              <span className="text-xs text-muted-foreground">
-                                No draft yet
-                              </span>
-                            )
-                          )}
-                        </CardContent>
-                      </Card>
-                    ))}
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Customer question</p>
+                    <p className="mt-1 font-medium">{g.questionText}</p>
                   </div>
-                )}
-              </>
-            )}
+                  {g.answerText && <div className="rounded-lg bg-muted/50 p-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Bot's original attempt</p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm">{g.answerText}</p>
+                  </div>}
+                  {!g.draftId ? <Button disabled={busyId === g.id} onClick={() => generateDraft(g.id)}>
+                    {busyId === g.id ? "Writing suggestion…" : "Generate suggested answer"}
+                  </Button> : <div className="space-y-3 rounded-xl border border-border p-4">
+                    <div>
+                      <p className="text-sm font-semibold">Suggested documentation</p>
+                      <p className="text-xs text-muted-foreground">Review and edit this answer. It will not be used by the bot until you approve it.</p>
+                    </div>
+                    <label className="block text-sm font-medium">Title
+                      <input className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={value.title}
+                        onChange={(e) => setEditing((prev) => ({ ...prev, [g.id]: { ...value, title: e.target.value } }))} />
+                    </label>
+                    <label className="block text-sm font-medium">Answer
+                      <textarea className="mt-1 min-h-36 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={value.body}
+                        onChange={(e) => setEditing((prev) => ({ ...prev, [g.id]: { ...value, body: e.target.value } }))} />
+                    </label>
+                    {value.notes && <p className="rounded-md bg-muted/50 p-3 text-xs text-muted-foreground"><strong>Review note:</strong> {value.notes}</p>}
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="outline" disabled={busyId === g.id} onClick={() => saveDraft(g)}>
+                        {busyId === g.id ? "Saving…" : "Save changes"}
+                      </Button>
+                      <Button disabled={busyId === g.id || !value.title.trim() || !value.body.trim()} onClick={() => approveDraft(g)}>
+                        Approve and add to knowledge
+                      </Button>
+                      <Button variant="ghost" disabled={busyId === g.id} onClick={() => generateDraft(g.id)}>Regenerate</Button>
+                    </div>
+                  </div>}
+                </CardContent></Card>;
+              })}
+            </div>}
+        </>
+      )}
     </div>
   );
 }
