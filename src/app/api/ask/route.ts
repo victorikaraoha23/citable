@@ -3,7 +3,8 @@ import { embedText } from "@/lib/embedding/embed";
 import { generateAnswer } from "@/lib/llm/answer";
 import { shouldCreateGap } from "@/lib/gaps/detect-gap";
 import { cosineSimilarity } from "@/lib/retrieval/similarity";
-import { getDb, chunk as chunkTable, source as sourceTable, question, answer, gap as gapTable } from "@/lib/db";
+import { getDb, chunk as chunkTable, source as sourceTable, question, answer, gap as gapTable, draft as draftTable } from "@/lib/db";
+import { generateDraft } from "@/lib/llm/draft";
 import { eq } from "drizzle-orm";
 
 export const runtime = "nodejs";
@@ -107,6 +108,27 @@ export async function POST(req: Request): Promise<Response> {
         status: "open",
       }).returning();
       gapRow = { id: gRow.id, reason: gRow.reason, status: gRow.status };
+
+      // Draft immediately so the gap feed contains a proposed fix without another user action.
+      // A drafting failure must never discard the original question or gap.
+      try {
+        const proposal = await generateDraft(questionText, retrieved.map(({ id, text }) => ({ id, text })));
+        if (proposal.title.trim() && proposal.body.trim()) {
+          await db.insert(draftTable).values({
+            gapId: gRow.id,
+            text: JSON.stringify({
+              format: "citable-draft-v1",
+              title: proposal.title.trim().slice(0, 180),
+              body: proposal.body.trim().slice(0, 12000),
+              notes: proposal.notes.trim().slice(0, 3000),
+            }),
+          });
+          await db.update(gapTable).set({ status: "drafted" }).where(eq(gapTable.id, gRow.id));
+          gapRow = { id: gRow.id, reason: gRow.reason, status: "drafted" };
+        }
+      } catch (draftError) {
+        console.error("Automatic gap draft failed; gap remains available for manual retry:", draftError);
+      }
     }
 
     return NextResponse.json({ answer: result.answer, citations: result.citations, confidence: result.confidence, covered: result.covered, gap: gapRow });

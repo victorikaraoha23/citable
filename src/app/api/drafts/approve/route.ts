@@ -1,91 +1,70 @@
+import { NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { getDb, draft, gap, source, chunk } from "@/lib/db";
+import { embedText } from "@/lib/embedding/embed";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-import { NextResponse } from "next/server";
-import { getDb, draft, gap, source, chunk } from "@/lib/db";
-import { embedText } from "@/lib/embedding/embed";
-import { eq, and } from "drizzle-orm";
+interface DraftPayload { title: string; body: string; notes?: string }
+
+function parseDraft(text: string): DraftPayload {
+  try {
+    const value = JSON.parse(text) as Record<string, unknown>;
+    if (value.format === "citable-draft-v1" && typeof value.title === "string" && typeof value.body === "string") {
+      return { title: value.title, body: value.body, notes: typeof value.notes === "string" ? value.notes : "" };
+    }
+  } catch { /* Legacy drafts contain plain text. */ }
+  return { title: "Approved answer", body: text };
+}
 
 export async function POST(req: Request): Promise<Response> {
   try {
-
-    const { draftId, workspaceId } = await req.json();
+    const body = await req.json();
+    const draftId = typeof body.draftId === "string" ? body.draftId : "";
+    const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
     if (!draftId || !workspaceId) {
-      return NextResponse.json(
-        { error: { code: "VALIDATION_ERROR", message: "draftId and workspaceId are required" } },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "draftId and workspaceId are required" } }, { status: 400 });
     }
 
     const db = getDb();
-
-    const [existingDraft] = await db
-      .select()
-      .from(draft)
-      .where(eq(draft.id, draftId));
-
-    if (!existingDraft) {
-      return NextResponse.json(
-        { error: { code: "NOT_FOUND", message: "Draft not found" } },
-        { status: 404 }
-      );
+    const [row] = await db.select({ draftRow: draft, gapRow: gap })
+      .from(draft).innerJoin(gap, eq(gap.id, draft.gapId))
+      .where(and(eq(draft.id, draftId), eq(gap.workspaceId, workspaceId)));
+    if (!row || row.draftRow.approvedAt || row.gapRow.status === "closed") {
+      return NextResponse.json({ error: { code: "NOT_FOUND", message: "Unapproved draft not found" } }, { status: 404 });
     }
 
-    const [gapRow] = await db
-      .select()
-      .from(gap)
-      .where(and(eq(gap.id, existingDraft.gapId), eq(gap.workspaceId, workspaceId)));
+    const payload = parseDraft(row.draftRow.text);
+    const title = payload.title.trim().slice(0, 180) || "Approved answer";
+    const content = payload.body.trim();
+    if (!content) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Draft answer is empty" } }, { status: 400 });
 
-    if (!gapRow) {
-      return NextResponse.json(
-        { error: { code: "NOT_FOUND", message: "Gap not found" } },
-        { status: 404 }
-      );
-    }
+    // Generate the vector before writing, so provider failures cannot leave partial records.
+    const embedding = await embedText(content);
+    if (!embedding.length || !embedding.every(Number.isFinite)) throw new Error("Invalid embedding vector");
 
-    const [newSource] = await db
-      .insert(source)
-      .values({
-        workspaceId: gapRow.workspaceId,
-        title: "Approved draft",
-        kind: "draft",
-        rawText: existingDraft.text,
-        status: "ready",
-      })
-      .returning();
-
-    const embedding = await embedText(existingDraft.text);
-    const [newChunk] = await db
-      .insert(chunk)
-      .values({
-        sourceId: newSource.id,
-        ordinal: 0,
-        text: existingDraft.text,
-        embedding: JSON.stringify(embedding),
-        anchor: `source-${newSource.id}`,
-      })
-      .returning();
-
-    await db
-      .update(gap)
-      .set({ status: "closed" })
-      .where(and(eq(gap.id, existingDraft.gapId), eq(gap.workspaceId, workspaceId)));
-
-    await db
-      .update(draft)
-      .set({ approvedAt: new Date() })
-      .where(eq(draft.id, draftId));
+    const result = await db.transaction(async (tx) => {
+      const [newSource] = await tx.insert(source).values({
+        workspaceId, title, kind: "draft", rawText: content, status: "ready",
+      }).returning();
+      const [newChunk] = await tx.insert(chunk).values({
+        sourceId: newSource.id, ordinal: 0, text: content,
+        embedding: JSON.stringify(embedding), anchor: `source-${newSource.id}#chunk-0`,
+      }).returning();
+      await tx.update(gap).set({ status: "closed" })
+        .where(and(eq(gap.id, row.gapRow.id), eq(gap.workspaceId, workspaceId)));
+      await tx.update(draft).set({ approvedAt: new Date() }).where(eq(draft.id, draftId));
+      return { newSource, newChunk };
+    });
 
     return NextResponse.json({
-      source: { id: newSource.id, title: newSource.title },
-      chunk: { id: newChunk.id, text: newChunk.text, sourceId: newChunk.sourceId },
-      gap: { id: gapRow.id, status: "closed" },
+      source: { id: result.newSource.id, title: result.newSource.title },
+      chunk: { id: result.newChunk.id, text: result.newChunk.text, sourceId: result.newChunk.sourceId },
+      gap: { id: row.gapRow.id, status: "closed" },
     });
   } catch (err) {
     console.error("Draft approval API failed:", err);
-    return NextResponse.json(
-      { error: { code: "INTERNAL_ERROR", message: "Something went wrong" } },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "Could not approve draft. No partial knowledge-base entry was created." } }, { status: 500 });
   }
 }
