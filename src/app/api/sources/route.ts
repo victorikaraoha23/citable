@@ -3,110 +3,108 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import { extractSourceText } from "@/lib/ingest/parse-source";
+import { fetchUrlText } from "@/lib/ingest/fetch-url";
+import { MAX_PDF_BYTES } from "@/lib/ingest/parse-pdf";
 import { chunkText } from "@/lib/chunk-text";
 import { embedText } from "@/lib/embedding/embed";
 import { getDb, source, chunk } from "@/lib/db";
 import { eq } from "drizzle-orm";
 
+const MAX_TEXT_BYTES = 2_000_000;
+const MAX_URL_LENGTH = 2048;
+
 export async function GET(req: Request): Promise<Response> {
   try {
-
-    const url = new URL(req.url);
-    const workspaceId = url.searchParams.get("workspaceId");
-    if (!workspaceId) {
-      return NextResponse.json(
-        { error: { code: "VALIDATION_ERROR", message: "workspaceId is required" } },
-        { status: 400 }
-      );
-    }
-
-    const db = getDb();
-    const rows = await db
-      .select()
-      .from(source)
-      .where(eq(source.workspaceId, workspaceId))
-      .orderBy(source.addedAt);
-
+    const workspaceId = new URL(req.url).searchParams.get("workspaceId");
+    if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required" } }, { status: 400 });
+    const rows = await getDb().select({ id: source.id, title: source.title, kind: source.kind, addedAt: source.addedAt, status: source.status }).from(source).where(eq(source.workspaceId, workspaceId)).orderBy(source.addedAt);
     return NextResponse.json({ sources: rows });
   } catch (err) {
     console.error("Sources API failed:", err);
-    return NextResponse.json(
-      { error: { code: "INTERNAL_ERROR", message: "Something went wrong" } },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "Something went wrong" } }, { status: 500 });
   }
 }
 
 export async function POST(req: Request): Promise<Response> {
+  let newSourceId: string | undefined;
   try {
+    const contentLength = Number(req.headers.get("content-length") || 0);
+    if (contentLength > MAX_PDF_BYTES + 128_000) {
+      return NextResponse.json({ error: { code: "FILE_TOO_LARGE", message: "Uploads must be 4 MB or smaller." } }, { status: 413 });
+    }
 
-    const body = await req.json();
-    const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
-    const title = typeof body.title === "string" ? body.title.trim() : "";
-    const kind = typeof body.kind === "string" ? body.kind : "";
-    const content = typeof body.content === "string" ? body.content : "";
+    const contentType = req.headers.get("content-type") || "";
+    let workspaceId = "";
+    let title = "";
+    let kind = "";
+    let rawText = "";
 
-    if (!workspaceId || !title || !["md", "draft"].includes(kind) || !content.trim() || content.length > 2_000_000) {
-      return NextResponse.json(
-        { error: { code: "VALIDATION_ERROR", message: "workspaceId, title, kind, and content are required" } },
-        { status: 400 }
-      );
+    if (contentType.includes("multipart/form-data")) {
+      const form = await req.formData();
+      workspaceId = String(form.get("workspaceId") || "");
+      title = String(form.get("title") || "").trim();
+      const file = form.get("file");
+      if (!(file instanceof File) || file.size === 0) {
+        return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Choose a PDF file to import." } }, { status: 400 });
+      }
+      if (file.size > MAX_PDF_BYTES) return NextResponse.json({ error: { code: "FILE_TOO_LARGE", message: "PDF files must be 4 MB or smaller." } }, { status: 413 });
+      if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+        return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Choose a PDF file." } }, { status: 400 });
+      }
+      kind = "pdf";
+      title = title || file.name.replace(/\.pdf$/i, "");
+      rawText = await extractSourceText(kind, Buffer.from(await file.arrayBuffer()));
+    } else {
+      if (contentLength > MAX_TEXT_BYTES + 16_000) return NextResponse.json({ error: { code: "FILE_TOO_LARGE", message: "Text sources must be 2 MB or smaller." } }, { status: 413 });
+      const body = await req.json();
+      workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
+      title = typeof body.title === "string" ? body.title.trim() : "";
+      kind = typeof body.kind === "string" ? body.kind : "";
+      const content = typeof body.content === "string" ? body.content : "";
+      if (kind === "url") {
+        if (!content || content.length > MAX_URL_LENGTH) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Enter a valid website URL." } }, { status: 400 });
+        const fetched = await fetchUrlText(content);
+        title = title || fetched.title;
+        rawText = `Source URL: ${fetched.canonicalUrl}\n\n${fetched.text}`;
+      } else {
+        if (!["md", "draft"].includes(kind) || !content.trim() || Buffer.byteLength(content, "utf8") > MAX_TEXT_BYTES) {
+          return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Add Markdown or draft text (maximum 2 MB)." } }, { status: 400 });
+        }
+        rawText = await extractSourceText(kind, content);
+      }
+    }
+
+    if (!workspaceId || !title || !rawText.trim()) {
+      return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "A workspace and source title are required." } }, { status: 400 });
     }
 
     const db = getDb();
+    const [newSource] = await db.insert(source).values({ workspaceId, title, kind, rawText, status: "processing" }).returning();
+    newSourceId = newSource.id;
 
-    // Parse raw text from source
-    const rawText = await extractSourceText(kind, content);
-
-    // Create source record
-    const [newSource] = await db
-      .insert(source)
-      .values({
-        workspaceId,
-        title,
-        kind,
-        rawText,
-        status: "processing",
-      })
-      .returning();
-
-    try {
-      const chunks = chunkText(rawText, 400, 50);
-      if (chunks.length === 0) throw new Error("Source contains no extractable text");
-
-      const newChunks = [];
-      for (const c of chunks) {
-        const embedding = await embedText(c.text);
-        if (!Array.isArray(embedding) || embedding.length === 0 || !embedding.every(Number.isFinite)) {
-          throw new Error("Embedding provider returned an invalid vector");
-        }
-        const [newChunk] = await db.insert(chunk).values({
-          sourceId: newSource.id,
-          ordinal: c.ordinal,
-          text: c.text,
-          embedding: JSON.stringify(embedding),
-          anchor: `source-${newSource.id}#chunk-${c.ordinal}`,
-        }).returning();
-        newChunks.push({ ...newChunk, embedding });
-      }
-
-      await db.update(source).set({ status: "ready" }).where(eq(source.id, newSource.id));
-      return NextResponse.json({
-        source: { id: newSource.id, title: newSource.title, kind: newSource.kind, status: "ready" },
-        chunks: newChunks,
-      });
-    } catch (processingError) {
-      // Never expose a partially indexed source to retrieval.
-      await db.delete(chunk).where(eq(chunk.sourceId, newSource.id));
-      await db.update(source).set({ status: "failed" }).where(eq(source.id, newSource.id));
-      throw processingError;
+    const chunks = chunkText(rawText, 400, 50);
+    if (!chunks.length) throw new Error("Source contains no extractable text.");
+    const newChunks = [];
+    for (const item of chunks) {
+      const embedding = await embedText(item.text);
+      if (!Array.isArray(embedding) || !embedding.length || !embedding.every(Number.isFinite)) throw new Error("Embedding provider returned an invalid vector.");
+      const [created] = await db.insert(chunk).values({
+        sourceId: newSource.id, ordinal: item.ordinal, text: item.text,
+        embedding: JSON.stringify(embedding), anchor: `source-${newSource.id}#chunk-${item.ordinal}`,
+      }).returning();
+      newChunks.push({ ...created, embedding });
     }
-
+    await db.update(source).set({ status: "ready" }).where(eq(source.id, newSource.id));
+    return NextResponse.json({ source: { id: newSource.id, title, kind, status: "ready" }, chunks: newChunks });
   } catch (err) {
+    if (newSourceId) {
+      const db = getDb();
+      await db.delete(chunk).where(eq(chunk.sourceId, newSourceId));
+      await db.update(source).set({ status: "failed" }).where(eq(source.id, newSourceId));
+    }
+    const message = err instanceof Error ? err.message : "Unable to import this source.";
+    const status = newSourceId ? 500 : /too large|4 MB|2 MB/.test(message) ? 413 : 400;
     console.error("Sources API failed:", err);
-    return NextResponse.json(
-      { error: { code: "INTERNAL_ERROR", message: "Something went wrong" } },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: { code: "SOURCE_IMPORT_FAILED", message } }, { status });
   }
 }

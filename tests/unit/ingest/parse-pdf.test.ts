@@ -14,17 +14,27 @@ beforeEach(() => {
 
 describe("extractTextFromPdf", () => {
   it("calls pdf-parse with the buffer and returns extracted text", async () => {
-    mockPdfParse.mockResolvedValueOnce({ text: "Extracted PDF content" });
+    mockPdfParse.mockResolvedValueOnce({ text: "Extracted PDF content", numpages: 1 });
     const buffer = Buffer.from("%PDF-1.4 fake pdf");
     const result = await extractTextFromPdf(buffer);
-    expect(mockPdfParse).toHaveBeenCalledWith(buffer);
+    expect(mockPdfParse).toHaveBeenCalledWith(buffer, { max: 100 });
     expect(result).toBe("Extracted PDF content");
   });
 
   it("throws when pdf-parse fails", async () => {
     mockPdfParse.mockRejectedValueOnce(new Error("corrupt pdf"));
-    const buffer = Buffer.from("bad");
+    const buffer = Buffer.from("%PDF-1.4 bad");
     await expect(extractTextFromPdf(buffer)).rejects.toThrow("corrupt pdf");
+  });
+
+  it("rejects PDFs over the page limit", async () => {
+    mockPdfParse.mockResolvedValueOnce({ text: "content", numpages: 101 });
+    await expect(extractTextFromPdf(Buffer.from("%PDF-1.4 fake pdf"))).rejects.toThrow("100 pages");
+  });
+
+  it("rejects scanned PDFs without selectable text", async () => {
+    mockPdfParse.mockResolvedValueOnce({ text: "   ", numpages: 1 });
+    await expect(extractTextFromPdf(Buffer.from("%PDF-1.4 fake pdf"))).rejects.toThrow(/selectable text/i);
   });
 
   it("throws when buffer is empty", async () => {
