@@ -46,7 +46,7 @@ export default function SourcesPage() {
   return (
     <div className="max-w-3xl mx-auto p-4">
       <h2 className="text-xl font-bold mb-4">Source Library</h2>
-      <p className="text-sm text-[#5A5854] mb-6">
+      <p className="text-sm text-muted-foreground mb-6">
         Add docs your bot can learn from. Markdown, draft text, or paste content from any URL.
       </p>
 
@@ -58,7 +58,7 @@ export default function SourcesPage() {
             <div>
               <label className="text-xs block mb-1">Kind</label>
               <select
-                className="border border-[#DCD9D0] rounded p-2 w-full text-sm"
+                className="border border-border rounded p-2 w-full text-sm"
                 value={kind}
                 onChange={(e) => setKind(e.target.value)}
               >
@@ -70,7 +70,7 @@ export default function SourcesPage() {
             <div>
               <label className="text-xs block mb-1">Title</label>
               <input
-                className="border border-[#DCD9D0] rounded p-2 w-full text-sm"
+                className="border border-border rounded p-2 w-full text-sm"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
@@ -78,14 +78,14 @@ export default function SourcesPage() {
             <div>
               <label className="text-xs block mb-1">Content</label>
               <textarea
-                className="border border-[#DCD9D0] rounded p-2 w-full text-sm"
+                className="border border-border rounded p-2 w-full text-sm"
                 rows={6}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
               />
             </div>
             <button
-              className="bg-[#DF1377] text-white px-6 py-3 rounded-lg text-sm font-medium hover:bg-[#C20E66] disabled:opacity-50"
+              className="bg-card text-white"
               disabled={loading || !title || !content}
             >
               {loading ? "Adding…" : "Add Source"}
@@ -93,8 +93,8 @@ export default function SourcesPage() {
           </form>
         </>
       ) : (
-        <div className="bg-[#ECEAE4] rounded-lg p-4 border border-[#DCD9D0]">
-          <p className="text-sm text-[#5A5854]">
+        <div className="bg-card rounded-lg p-4 border border-border">
+          <p className="text-sm text-muted-foreground">
             Enter your token and workspace ID to add sources.
           </p>
         </div>
