@@ -1,3 +1,4 @@
+import { hasWorkspaceAccess } from "@/lib/security/workspace-access";
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { getDb, draft, gap, source, chunk } from "@/lib/db";
@@ -27,6 +28,7 @@ export async function POST(req: Request): Promise<Response> {
       return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "draftId and workspaceId are required" } }, { status: 400 });
     }
 
+    if (!(await hasWorkspaceAccess(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
     const db = getDb();
     const [row] = await db.select({ draftRow: draft, gapRow: gap })
       .from(draft).innerJoin(gap, eq(gap.id, draft.gapId))

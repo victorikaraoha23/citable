@@ -1,4 +1,5 @@
 "use client";
+import { workspaceHeaders } from "@/lib/workspace-client";
 
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,7 @@ export default function GapsPage() {
     if (!workspaceId) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/gaps?workspaceId=${encodeURIComponent(workspaceId)}`);
+      const res = await fetch(`/api/gaps?workspaceId=${encodeURIComponent(workspaceId)}`, { headers: workspaceHeaders() });
       if (!res.ok) throw new Error("Failed to load gaps");
       const data = await res.json();
       const next: Gap[] = data.gaps || [];
@@ -53,7 +54,7 @@ export default function GapsPage() {
     setBusyId(gapId); setError("");
     try {
       const res = await fetch(`/api/gaps/${gapId}/draft`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", ...workspaceHeaders() },
         body: JSON.stringify({ workspaceId }),
       });
       const data = await res.json();
@@ -70,7 +71,7 @@ export default function GapsPage() {
     setBusyId(gap.id); setError("");
     try {
       const res = await fetch(`/api/drafts/${gap.draftId}`, {
-        method: "PATCH", headers: { "Content-Type": "application/json" },
+        method: "PATCH", headers: { "Content-Type": "application/json", ...workspaceHeaders() },
         body: JSON.stringify({ workspaceId, ...value }),
       });
       const data = await res.json();
@@ -88,13 +89,13 @@ export default function GapsPage() {
       const current = editing[gap.id] || gap.draft;
       if (!current) throw new Error("Draft content is missing");
       const saveRes = await fetch(`/api/drafts/${gap.draftId}`, {
-        method: "PATCH", headers: { "Content-Type": "application/json" },
+        method: "PATCH", headers: { "Content-Type": "application/json", ...workspaceHeaders() },
         body: JSON.stringify({ workspaceId, ...current }),
       });
       const saveData = await saveRes.json();
       if (!saveRes.ok) throw new Error(saveData.error?.message || "Could not save draft changes");
       const res = await fetch("/api/drafts/approve", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", ...workspaceHeaders() },
         body: JSON.stringify({ draftId: gap.draftId, workspaceId }),
       });
       const data = await res.json();

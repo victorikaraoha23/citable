@@ -1,4 +1,5 @@
 "use client";
+import { workspaceHeaders } from "@/lib/workspace-client";
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -52,7 +53,7 @@ export default function ChatPage() {
     try {
       const res = await fetch("/api/ask", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...workspaceHeaders() },
         body: JSON.stringify({ question: currentQuestion, workspaceId }),
       });
       const data = await res.json();

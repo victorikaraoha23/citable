@@ -1,4 +1,5 @@
 "use client";
+import { workspaceHeaders } from "@/lib/workspace-client";
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -32,7 +33,7 @@ export default function SourcesPage() {
     if (!workspaceId) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/sources?workspaceId=${workspaceId}`);
+      const res = await fetch(`/api/sources?workspaceId=${workspaceId}`, { headers: workspaceHeaders() });
       if (!res.ok) throw new Error("Failed to load sources");
       const data = await res.json();
       setSources(data.sources || []);
@@ -64,10 +65,10 @@ export default function SourcesPage() {
         form.set("workspaceId", workspaceId);
         form.set("title", title);
         form.set("file", selectedFile as File);
-        res = await fetch("/api/sources", { method: "POST", body: form });
+        res = await fetch("/api/sources", { method: "POST", headers: workspaceHeaders(), body: form });
       } else {
         res = await fetch("/api/sources", {
-          method: "POST", headers: { "Content-Type": "application/json" },
+          method: "POST", headers: { "Content-Type": "application/json", ...workspaceHeaders() },
           body: JSON.stringify({ workspaceId, title, kind, content }),
         });
       }

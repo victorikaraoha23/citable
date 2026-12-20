@@ -1,3 +1,4 @@
+import { hasWorkspaceAccess } from "@/lib/security/workspace-access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export async function GET(req: Request): Promise<Response> {
   try {
     const workspaceId = new URL(req.url).searchParams.get("workspaceId");
     if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required" } }, { status: 400 });
+    if (!(await hasWorkspaceAccess(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
     const rows = await getDb().select({ id: source.id, title: source.title, kind: source.kind, addedAt: source.addedAt, status: source.status }).from(source).where(eq(source.workspaceId, workspaceId)).orderBy(source.addedAt);
     return NextResponse.json({ sources: rows });
   } catch (err) {
@@ -42,6 +44,8 @@ export async function POST(req: Request): Promise<Response> {
     if (contentType.includes("multipart/form-data")) {
       const form = await req.formData();
       workspaceId = String(form.get("workspaceId") || "");
+      if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required." } }, { status: 400 });
+      if (!(await hasWorkspaceAccess(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
       title = String(form.get("title") || "").trim();
       const file = form.get("file");
       if (!(file instanceof File) || file.size === 0) {
@@ -58,6 +62,8 @@ export async function POST(req: Request): Promise<Response> {
       if (contentLength > MAX_TEXT_BYTES + 16_000) return NextResponse.json({ error: { code: "FILE_TOO_LARGE", message: "Text sources must be 2 MB or smaller." } }, { status: 413 });
       const body = await req.json();
       workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
+      if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required." } }, { status: 400 });
+      if (!(await hasWorkspaceAccess(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
       title = typeof body.title === "string" ? body.title.trim() : "";
       kind = typeof body.kind === "string" ? body.kind : "";
       const content = typeof body.content === "string" ? body.content : "";

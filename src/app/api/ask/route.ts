@@ -1,3 +1,4 @@
+import { hasWorkspaceAccess } from "@/lib/security/workspace-access";
 import { NextResponse } from "next/server";
 import { embedText } from "@/lib/embedding/embed";
 import { generateAnswer } from "@/lib/llm/answer";
@@ -6,7 +7,7 @@ import { cosineSimilarity } from "@/lib/retrieval/similarity";
 import { verifyCitations } from "@/lib/retrieval/verify-citations";
 import { getDb, chunk as chunkTable, source as sourceTable, question, answer, gap as gapTable, draft as draftTable } from "@/lib/db";
 import { generateDraft } from "@/lib/llm/draft";
-import { eq } from "drizzle-orm";
+import { eq, and, gte, count } from "drizzle-orm";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export const dynamic = "force-dynamic";
 const TOP_K = 6;
 const MAX_QUESTION_LENGTH = 2000;
 const MAX_WORKSPACE_CHUNKS = 5000;
+const MAX_DAILY_QUESTIONS = 100;
 
 interface StoredChunk {
   id: string;
@@ -37,7 +39,17 @@ export async function POST(req: Request): Promise<Response> {
       return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: `Question must be between 1 and ${MAX_QUESTION_LENGTH} characters` } }, { status: 400 });
     }
 
+    if (!(await hasWorkspaceAccess(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "This browser does not have access to this workspace. Reconnect using its workspace key." } }, { status: 403 });
+
     const db = getDb();
+    const dayStart = new Date();
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const [usage] = await db.select({ total: count() }).from(question)
+      .where(and(eq(question.workspaceId, workspaceId), gte(question.askedAt, dayStart)));
+    if (usage.total >= MAX_DAILY_QUESTIONS) {
+      return NextResponse.json({ error: { code: "DAILY_LIMIT_REACHED", message: `This workspace has reached its ${MAX_DAILY_QUESTIONS}-question daily limit. Try again tomorrow.` } }, { status: 429 });
+    }
+
     const rows = await db
       .select({ id: chunkTable.id, text: chunkTable.text, embedding: chunkTable.embedding, sourceId: chunkTable.sourceId, sourceTitle: sourceTable.title, anchor: chunkTable.anchor })
       .from(chunkTable)
