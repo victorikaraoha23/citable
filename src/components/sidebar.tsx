@@ -32,7 +32,7 @@ export function Sidebar() {
     <div className="mb-2 px-2 text-[10px] font-semibold tracking-[.13em] text-[#9aa39d]">YOUR WORKSPACE</div>
     <div className="mb-6 flex items-center gap-2.5 rounded-lg border border-[#e9ece9] bg-[#fafbfa] px-3 py-2.5 dark:border-white/10 dark:bg-white/[.035]">
       <span className="grid h-7 w-7 place-items-center rounded-md bg-[#e8f1eb] text-[11px] font-semibold text-[#286141] dark:bg-[#254334] dark:text-[#c6ebd1]">W</span>
-      <div className="min-w-0"><p className="truncate text-xs font-semibold text-[#252c27] dark:text-[#edf3ee]">Active workspace</p><p className="mt-0.5 text-[10px] text-[#87918a]">Workspace overview</p></div>
+      <div className="min-w-0"><p className="truncate text-xs font-semibold text-[#252c27] dark:text-[#edf3ee]">Workspace</p><p className="mt-0.5 text-[10px] text-[#87918a]">Workspace overview</p></div>
       <span className="ml-auto text-xs text-[#98a29b]">⌄</span>
     </div>
     <nav className="space-y-6">
