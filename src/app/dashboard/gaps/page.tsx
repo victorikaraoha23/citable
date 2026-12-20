@@ -108,13 +108,7 @@ export default function GapsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-7">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-title">Knowledge gaps</h1>
-          <p className="text-sm text-muted-foreground">Questions your documentation could not answer confidently. Review the suggested fix before it becomes part of your knowledge base.</p>
-        </div>
-        <Badge variant={workspaceId ? "secondary" : "destructive"}>{workspaceId ? "Workspace ready" : "No workspace"}</Badge>
-      </div>
+      <div className="page-header mb-0"><div><p className="eyebrow mb-2">IMPROVE YOUR KNOWLEDGE</p><h1 className="page-title">Knowledge gaps</h1><p className="page-subtitle">Questions your documents could not answer confidently. Review a suggested answer before it becomes part of your library.</p></div></div>
 
       {!workspaceId ? (
         <Card><CardContent className="p-6 text-center">
@@ -133,7 +127,7 @@ export default function GapsPage() {
             <div className="space-y-4">
               {gaps.map((g) => {
                 const value = editing[g.id] || g.draft || { title: "", body: "", notes: "" };
-                return <Card key={g.id}><CardContent className="space-y-4 p-5">
+                return <Card key={g.id} className="overflow-hidden"><CardContent className="space-y-4 p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Badge variant={g.reason === "not_covered" ? "destructive" : "secondary"}>{g.reason.replaceAll("_", " ")}</Badge>
                     <div className="flex items-center gap-2">
@@ -151,7 +145,7 @@ export default function GapsPage() {
                   </div>}
                   {!g.draftId ? <Button disabled={busyId === g.id} onClick={() => generateDraft(g.id)}>
                     {busyId === g.id ? "Writing suggestion…" : "Generate suggested answer"}
-                  </Button> : <div className="space-y-3 rounded-xl border border-border p-4">
+                  </Button> : <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
                     <div>
                       <p className="text-sm font-semibold">Suggested documentation</p>
                       <p className="text-xs text-muted-foreground">Review and edit this answer. It will not be used by the bot until you approve it.</p>
