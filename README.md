@@ -1,6 +1,6 @@
 # Citable
 
-Self-improving support chatbot with citations. Add your company's docs — help center, FAQ, handbook, README, support macros — and Citable turns them into a chat experience that answers questions with citations back to the exact source. Every time it can't answer confidently, it logs the gap, drafts a suggested answer, and puts it in a weekly gap brief for you to approve. Approved answers go back into the knowledge base, so the bot gets smarter over time. The embeddable website widget is not available yet.
+Self-improving support chatbot with citations. Add your company's docs — help center, FAQ, handbook, README, support macros — and Citable turns them into a chat experience that answers questions with citations back to the exact source. Every time it can't answer confidently, it logs the gap, drafts a suggested answer, and puts it in a weekly gap brief for you to approve. Approved answers go back into the knowledge base, so the bot gets smarter over time. The embeddable website widget is available with an origin allowlist and a separate public widget identifier.
 
 ## The wedge
 
@@ -92,7 +92,7 @@ npm run db:generate
 npm run db:push
 ```
 
-For an existing database, also apply `migrations/0001_workspace_access_key.sql` in the Neon SQL Editor (or your PostgreSQL migration runner) before deploying this version. Existing workspaces have no access key and must be recreated from the dashboard; their existing records are not deleted. New workspace keys are returned once and stored in that browser's local storage.
+For an existing database, apply the numbered SQL migrations in order using your PostgreSQL migration runner before deploying. The current schema includes workspace access keys and website widget settings. Existing workspaces have no access key and must be recreated from the dashboard; their existing records are not deleted. New workspace keys are returned once and stored in that browser's local storage.
 
 ### 4. Run locally
 
@@ -140,7 +140,6 @@ You must provision a Neon Postgres database and set `DATABASE_URL` and `OPENROUT
 - No vector database — retrieval uses brute-force cosine similarity over all chunks (limited to 5,000 chunks per query). Suitable for small-to-medium knowledge bases.
 - PDF uploads are limited to 4 MB and 100 pages; parsing extracts selectable text only (no OCR, images, or reliable table extraction).
 - URL import fetches one public HTTP/HTTPS page at a time; it does not crawl a whole site, follow private-network addresses, or import unsupported binary content.
-- The embeddable website chat widget is not implemented yet; chat currently runs inside the Citable dashboard.
 - No account system or multi-user roles. Each workspace uses a random browser-held access key; losing the browser's local storage means losing access to that workspace.
 - No Stripe billing integration — pricing page is configured but payment processing is not implemented.
 - UI component tests require jsdom setup (not yet configured).
@@ -150,8 +149,9 @@ You must provision a Neon Postgres database and set `DATABASE_URL` and `OPENROUT
 
 - Every workspace-scoped API requires a 256-bit random bearer key in the `x-workspace-key` header. Only its SHA-256 digest is stored in PostgreSQL; the raw key is returned once at workspace creation and kept in browser local storage.
 - Workspace IDs alone no longer grant access. Existing workspaces without a key are denied access and must be recreated; their database records are left intact.
-- The chat endpoint allows at most 100 questions per workspace per UTC day to cap accidental or automated model spend. This is a per-workspace usage guard, not a billing system or distributed IP rate limiter.
-- This is not full account authentication: keys are browser-held bearer credentials and can be exposed by an XSS vulnerability or a compromised device. Do not upload highly sensitive or regulated data until account authentication, recovery, and stronger operational controls are implemented.
+- Dashboard chat is limited to 100 questions per workspace per UTC day. The public website widget has an additional 50-question daily cap and shares the workspace-wide 100-question ceiling. These are usage guards, not billing controls or distributed IP rate limits.
+- This is not full account authentication: workspace keys are browser-held bearer credentials and can be exposed by an XSS vulnerability or a compromised device. Do not upload highly sensitive or regulated data until account authentication, recovery, and stronger operational controls are implemented.
+- The public widget uses a separate random public identifier and exact-origin allowlist; it never receives the private workspace key. Origin checks are defense in depth, not authentication, because non-browser clients can forge the `Origin` header. Public answers are therefore limited to the workspace knowledge intended for website visitors.
 - API keys are validated at boot via `validateBootEnv()`.
 - Environment variables are never logged.
 - Error responses use a consistent envelope: `{ error: { code, message } }`.
