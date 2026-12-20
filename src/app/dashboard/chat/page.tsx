@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 interface Citation {
   chunkId: string;
   sourceId: string;
+  sourceTitle?: string;
+  anchor?: string | null;
   quote: string;
 }
 
@@ -167,16 +169,14 @@ export default function ChatPage() {
                             <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                               Citations
                             </h4>
-                            <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+                            <div className="space-y-2">
                               {m.citations.map((c, ci) => (
-                                <li key={ci}>
-                                  "{c.quote}"{" "}
-                                  <span className="text-xs font-mono text-muted-foreground">
-                                    [{c.chunkId}]
-                                  </span>
-                                </li>
+                                <div key={`${c.chunkId}-${ci}`} className="rounded-lg border border-border bg-muted/40 px-3 py-2.5">
+                                  <p className="text-xs font-semibold text-primary">{c.sourceTitle || "Knowledge source"}</p>
+                                  <p className="mt-1 text-sm leading-5 text-muted-foreground">“{c.quote}”</p>
+                                </div>
                               ))}
-                            </ul>
+                            </div>
                           </div>
                         )}
                         {!m.covered && m.gap && (

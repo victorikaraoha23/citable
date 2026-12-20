@@ -3,6 +3,7 @@ import { embedText } from "@/lib/embedding/embed";
 import { generateAnswer } from "@/lib/llm/answer";
 import { shouldCreateGap } from "@/lib/gaps/detect-gap";
 import { cosineSimilarity } from "@/lib/retrieval/similarity";
+import { verifyCitations } from "@/lib/retrieval/verify-citations";
 import { getDb, chunk as chunkTable, source as sourceTable, question, answer, gap as gapTable, draft as draftTable } from "@/lib/db";
 import { generateDraft } from "@/lib/llm/draft";
 import { eq } from "drizzle-orm";
@@ -19,6 +20,8 @@ interface StoredChunk {
   text: string;
   embedding: number[];
   sourceId: string;
+  sourceTitle: string;
+  anchor: string | null;
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -36,7 +39,7 @@ export async function POST(req: Request): Promise<Response> {
 
     const db = getDb();
     const rows = await db
-      .select({ id: chunkTable.id, text: chunkTable.text, embedding: chunkTable.embedding, sourceId: chunkTable.sourceId })
+      .select({ id: chunkTable.id, text: chunkTable.text, embedding: chunkTable.embedding, sourceId: chunkTable.sourceId, sourceTitle: sourceTable.title, anchor: chunkTable.anchor })
       .from(chunkTable)
       .innerJoin(sourceTable, eq(sourceTable.id, chunkTable.sourceId))
       .where(eq(sourceTable.workspaceId, workspaceId))
@@ -47,7 +50,7 @@ export async function POST(req: Request): Promise<Response> {
       try {
         const embedding: unknown = JSON.parse(row.embedding);
         if (!Array.isArray(embedding) || !embedding.every((v) => typeof v === "number" && Number.isFinite(v))) return [];
-        return [{ id: row.id, text: row.text, embedding, sourceId: row.sourceId }];
+        return [{ id: row.id, text: row.text, embedding, sourceId: row.sourceId, sourceTitle: row.sourceTitle, anchor: row.anchor }];
       } catch {
         return [];
       }
@@ -60,18 +63,11 @@ export async function POST(req: Request): Promise<Response> {
       .sort((a, b) => b.score - a.score)
       .slice(0, TOP_K);
 
-    const retrieved = scored.map(({ id, text, sourceId }) => ({ id, text, sourceId }));
-    const modelResult = await generateAnswer(questionText, retrieved);
-    const chunksById = new Map(retrieved.map((chunk) => [chunk.id, chunk]));
+    const retrieved = scored.map(({ id, text, sourceId, sourceTitle, anchor }) => ({ id, text, sourceId, sourceTitle, anchor }));
+    const modelResult = await generateAnswer(questionText, retrieved.map(({ id, text }) => ({ id, text })));
 
-    // A model cannot invent citation IDs, source IDs, or supporting quotations.
-    const citations = modelResult.citations.flatMap((citation) => {
-      const chunk = chunksById.get(citation.chunkId);
-      if (!chunk || typeof citation.quote !== "string" || !citation.quote.trim()) return [];
-      const quote = citation.quote.trim();
-      if (!chunk.text.includes(quote)) return [];
-      return [{ chunkId: chunk.id, sourceId: chunk.sourceId, quote }];
-    });
+    // A model cannot invent citation IDs, source IDs, source titles, or quotations.
+    const citations = verifyCitations(modelResult.citations, retrieved);
 
     const retrievalScore = scored[0]?.score ?? 0;
     const evidenceConfidence = Math.max(0, Math.min(1, (retrievalScore + 1) / 2));
