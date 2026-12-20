@@ -40,9 +40,13 @@ export async function GET(req: Request): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   try {
 
-    const { workspaceId, title, kind, content } = await req.json();
+    const body = await req.json();
+    const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    const kind = typeof body.kind === "string" ? body.kind : "";
+    const content = typeof body.content === "string" ? body.content : "";
 
-    if (!workspaceId || !title?.trim() || !kind || !content?.trim()) {
+    if (!workspaceId || !title || !["md", "draft"].includes(kind) || !content.trim() || content.length > 2_000_000) {
       return NextResponse.json(
         { error: { code: "VALIDATION_ERROR", message: "workspaceId, title, kind, and content are required" } },
         { status: 400 }
@@ -66,38 +70,38 @@ export async function POST(req: Request): Promise<Response> {
       })
       .returning();
 
-    // Chunk the text
-    const chunks = chunkText(rawText, 400, 50);
+    try {
+      const chunks = chunkText(rawText, 400, 50);
+      if (chunks.length === 0) throw new Error("Source contains no extractable text");
 
-    // Embed and store each chunk
-    const newChunks = [];
-    for (const c of chunks) {
-      const embedding = await embedText(c.text);
-      const [newChunk] = await db
-        .insert(chunk)
-        .values({
+      const newChunks = [];
+      for (const c of chunks) {
+        const embedding = await embedText(c.text);
+        if (!Array.isArray(embedding) || embedding.length === 0 || !embedding.every(Number.isFinite)) {
+          throw new Error("Embedding provider returned an invalid vector");
+        }
+        const [newChunk] = await db.insert(chunk).values({
           sourceId: newSource.id,
           ordinal: c.ordinal,
           text: c.text,
           embedding: JSON.stringify(embedding),
           anchor: `source-${newSource.id}#chunk-${c.ordinal}`,
-        })
-        .returning();
-      newChunks.push({
-        ...newChunk,
-        embedding,
+        }).returning();
+        newChunks.push({ ...newChunk, embedding });
+      }
+
+      await db.update(source).set({ status: "ready" }).where(eq(source.id, newSource.id));
+      return NextResponse.json({
+        source: { id: newSource.id, title: newSource.title, kind: newSource.kind, status: "ready" },
+        chunks: newChunks,
       });
+    } catch (processingError) {
+      // Never expose a partially indexed source to retrieval.
+      await db.delete(chunk).where(eq(chunk.sourceId, newSource.id));
+      await db.update(source).set({ status: "failed" }).where(eq(source.id, newSource.id));
+      throw processingError;
     }
 
-    await db
-      .update(source)
-      .set({ status: "ready" })
-      .where(eq(source.id, newSource.id));
-
-    return NextResponse.json({
-      source: { id: newSource.id, title: newSource.title, kind: newSource.kind },
-      chunks: newChunks,
-    });
   } catch (err) {
     console.error("Sources API failed:", err);
     return NextResponse.json(
