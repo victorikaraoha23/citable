@@ -1,24 +1,4 @@
-import { Sidebar } from "@/components/sidebar";
-import { TopNav } from "@/components/top-nav";
-
-export interface DashboardLayoutProps {
-  children: React.ReactNode;
-  title?: string;
-}
-
-export default function DashboardLayout({
-  children,
-  title = "Dashboard",
-}: DashboardLayoutProps) {
-  return (
-    <div className="flex h-screen overflow-hidden">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <TopNav title={title} />
-        <main className="flex-1 overflow-y-auto bg-background p-6">
-          <div className="max-w-7xl mx-auto">{children}</div>
-        </main>
-      </div>
-    </div>
-  );
-}
+import {Sidebar} from "@/components/sidebar";
+import {TopNav} from "@/components/top-nav";
+export interface DashboardLayoutProps{children:React.ReactNode;title?:string}
+export default function DashboardLayout({children,title="Overview"}:DashboardLayoutProps){return <div className="flex min-h-screen bg-background"><Sidebar/><div className="flex min-w-0 flex-1 flex-col"><TopNav title={title}/><main className="w-full flex-1 px-4 py-7 md:px-8 md:py-9"><div className="mx-auto w-full max-w-[1180px]">{children}</div></main></div></div>}

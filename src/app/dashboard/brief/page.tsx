@@ -44,10 +44,10 @@ export default function BriefPage() {
   }, [workspaceId]);
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="mx-auto max-w-5xl space-y-7">
             <div className="mb-6 flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">Weekly Brief</h1>
+                <h1 className="page-title">Weekly Brief</h1>
                 <p className="text-sm text-muted-foreground">
                   Gaps found, closed, and docs added.
                 </p>
@@ -99,7 +99,7 @@ export default function BriefPage() {
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="text-xs text-muted-foreground">Gaps opened</p>
-                            <p className="text-2xl font-bold text-foreground">{brief.gapsOpened}</p>
+                            <p className="page-title">{brief.gapsOpened}</p>
                           </div>
                           <div className="w-8 h-8 rounded-lg bg-rose-50 flex items-center justify-center text-rose-600">
                             ⚠️
@@ -110,7 +110,7 @@ export default function BriefPage() {
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="text-xs text-muted-foreground">Gaps closed</p>
-                            <p className="text-2xl font-bold text-foreground">{brief.gapsClosed}</p>
+                            <p className="page-title">{brief.gapsClosed}</p>
                           </div>
                           <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
                             ✅
@@ -121,7 +121,7 @@ export default function BriefPage() {
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="text-xs text-muted-foreground">New docs added</p>
-                            <p className="text-2xl font-bold text-foreground">{brief.newDocs}</p>
+                            <p className="page-title">{brief.newDocs}</p>
                           </div>
                           <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                             📄

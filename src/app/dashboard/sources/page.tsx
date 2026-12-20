@@ -77,10 +77,10 @@ export default function SourcesPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="mx-auto max-w-4xl space-y-7">
             <div className="mb-6 flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">Source Library</h1>
+                <h1 className="page-title">Source Library</h1>
                 <p className="text-sm text-muted-foreground">
                   Add docs your bot can learn from.
                 </p>
@@ -128,7 +128,7 @@ export default function SourcesPage() {
                   <div>
                     <label className="text-xs block mb-1 text-muted-foreground">Kind</label>
                     <select
-                      className="border border-input rounded p-2 w-full text-sm"
+                      className="field"
                       value={kind}
                       onChange={(e) => setKind(e.target.value)}
                     >
@@ -148,7 +148,7 @@ export default function SourcesPage() {
                   <div>
                     <label className="text-xs block mb-1 text-muted-foreground">Content</label>
                     <textarea
-                      className="border border-input rounded p-2 w-full text-sm"
+                      className="field"
                       rows={6}
                       value={content}
                       onChange={(e) => setContent(e.target.value)}

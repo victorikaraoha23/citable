@@ -61,10 +61,10 @@ export default function GapsPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="mx-auto max-w-5xl space-y-7">
             <div className="mb-6 flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">Gaps Feed</h1>
+                <h1 className="page-title">Gaps Feed</h1>
                 <p className="text-sm text-muted-foreground">
                   Questions the bot couldn't answer confidently.
                 </p>
@@ -136,7 +136,7 @@ export default function GapsPage() {
                             {g.questionText}
                           </p>
                           {g.draftText && (
-                            <div className="bg-card rounded border border-input p-3 mb-3">
+                            <div className="bg-card rounded-xl border border-border bg-muted/50 p-4 mb-3">
                               <h4 className="text-xs font-semibold text-foreground mb-1">
                                 Draft answer
                               </h4>
