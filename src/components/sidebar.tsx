@@ -1,61 +1,7 @@
 "use client";
-
-import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useThemeContext } from "@/components/theme-provider";
-import { cn } from "@/lib/utils";
-
-const navItems = [
-  { name: "Dashboard", href: "/dashboard", icon: "📊" },
-  { name: "Chat", href: "/dashboard/chat", icon: "💬" },
-  { name: "Gaps", href: "/dashboard/gaps", icon: "⚠️" },
-  { name: "Brief", href: "/dashboard/brief", icon: "📋" },
-  { name: "Sources", href: "/dashboard/sources", icon: "📚" },
-];
-
-export function Sidebar() {
-  const pathname = usePathname();
-  const { theme, toggle } = useThemeContext();
-
-  return (
-    <aside className="hidden md:flex md:flex-col relative shrink-0 h-full w-64 border-r border-border bg-background">
-      <div className="flex h-16 items-center justify-between px-4">
-        <div className="flex items-center gap-2">
-          <span className="text-primary font-bold text-xl">C</span>
-          <span className="font-bold text-xl tracking-tight">Citable</span>
-        </div>
-        <button
-          onClick={() => toggle(theme === "dark" ? "light" : "dark")}
-          className="rounded-md p-2 text-muted-foreground hover:bg-accent"
-          aria-label="Toggle theme"
-        >
-          {theme === "dark" ? "☀️" : "🌙"}
-        </button>
-      </div>
-      <nav className="mt-4 px-3 space-y-1">
-        {navItems.map((item) => {
-          const isActive = pathname === item.href;
-          return (
-            <Link
-              key={item.name}
-              href={item.href}
-              className={cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-foreground hover:bg-accent hover:text-accent-foreground"
-              )}
-            >
-              <span>{item.icon}</span>
-              {item.name}
-            </Link>
-          );
-        })}
-      </nav>
-      <div className="mt-auto p-4 border-t border-border text-xs text-muted-foreground">
-        Authentication will be added in a later release.
-      </div>
-    </aside>
-  );
-}
+import {usePathname} from "next/navigation";
+import {useThemeContext} from "@/components/theme-provider";
+import {cn} from "@/lib/utils";
+const items=[{label:"Overview",href:"/dashboard",icon:"◫"},{label:"Ask your library",href:"/dashboard/chat",icon:"⌕"},{label:"Sources",href:"/dashboard/sources",icon:"▤"},{label:"Knowledge gaps",href:"/dashboard/gaps",icon:"◌"},{label:"Weekly brief",href:"/dashboard/brief",icon:"▧"}];
+export function Sidebar(){const pathname=usePathname();const {theme,toggle}=useThemeContext();return <aside className="hidden md:flex md:w-[252px] shrink-0 flex-col border-r border-white/10 bg-[#17251f] px-4 py-5 text-[#f4f4ec]"><Link href="/dashboard" className="mb-9 flex items-center gap-3 px-2"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#b8e6c8] text-lg font-black text-[#173c2c]">c.</span><span className="text-[19px] font-semibold tracking-[-.04em]">citable</span></Link><div className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-[#8d9b91]">Workspace</div><nav className="space-y-1">{items.map(item=>{const active=pathname===item.href||(item.href!=="/dashboard"&&pathname.startsWith(item.href));return <Link key={item.href} href={item.href} className={cn("group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition",active?"bg-[#2b4036] text-[#d7f2df]":"text-[#b2beb5] hover:bg-white/[.06] hover:text-white")}><span className={cn("grid h-6 w-6 place-items-center rounded-md text-lg",active?"text-[#b8e6c8]":"text-[#84948a]")}>{item.icon}</span>{item.label}{item.label==="Knowledge gaps"&&<span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#e5b96b]"/>}</Link>})}</nav><div className="mt-auto space-y-3"><div className="rounded-2xl border border-white/10 bg-white/[.045] p-3.5"><div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[#dce9df]"><span className="h-2 w-2 rounded-full bg-[#8bd3a5]"/>Your research, grounded</div><p className="text-[11px] leading-5 text-[#9eada3]">Answers stay connected to their sources. Missing information stays visible.</p></div><button onClick={()=>toggle(theme==="dark"?"light":"dark")} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs text-[#aebbb2] hover:bg-white/[.06] hover:text-white"><span className="text-base">{theme==="dark"?"☼":"◐"}</span>{theme==="dark"?"Use light appearance":"Use dark appearance"}</button><div className="border-t border-white/10 px-3 pt-3 text-[10px] text-[#75847a]">Citable · Early access</div></div></aside>}

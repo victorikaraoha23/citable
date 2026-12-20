@@ -1,33 +1,12 @@
 "use client";
-
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-
-export function WorkspaceSetup() {
-  const [name, setName] = useState("My workspace");
-  const [workspaceId, setWorkspaceId] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const router = useRouter();
-  useEffect(() => setWorkspaceId(localStorage.getItem("citable_workspace") || ""), []);
-
-  async function createWorkspace(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true); setError("");
-    try {
-      const response = await fetch("/api/workspaces", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error?.message || "Could not create workspace");
-      localStorage.setItem("citable_workspace", data.workspace.id);
-      setWorkspaceId(data.workspace.id);
-      router.refresh();
-    } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong"); }
-    finally { setLoading(false); }
-  }
-
-  if (workspaceId) return <Card><CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"><div><p className="font-medium text-foreground">Workspace ready</p><p className="text-xs text-muted-foreground">This browser is connected to your saved workspace.</p></div><Button variant="outline" size="sm" onClick={() => { localStorage.removeItem("citable_workspace"); setWorkspaceId(""); }}>Switch workspace</Button></CardContent></Card>;
-  return <Card><CardContent className="p-6"><h2 className="font-semibold text-foreground">Create your workspace</h2><p className="text-sm text-muted-foreground mt-1 mb-4">Start by creating a workspace for your documents and chatbot.</p><form onSubmit={createWorkspace} className="flex flex-col sm:flex-row gap-2"><Input value={name} onChange={e => setName(e.target.value)} placeholder="Workspace name" maxLength={80} required /><Button disabled={loading || !name.trim()}>{loading ? "Creating…" : "Create workspace"}</Button></form>{error && <p role="alert" className="text-sm text-rose-600 mt-3">{error}</p>}<p className="text-xs text-muted-foreground mt-3">Authentication is temporarily disabled. Workspace access is not private until sign-in is added.</p></CardContent></Card>;
+import {useEffect,useState} from "react";
+import {useRouter} from "next/navigation";
+import {Button} from "@/components/ui/button";
+import {Input} from "@/components/ui/input";
+export function WorkspaceSetup(){
+ const [name,setName]=useState("My workspace");const [workspaceId,setWorkspaceId]=useState("");const [loading,setLoading]=useState(false);const [error,setError]=useState("");const router=useRouter();
+ useEffect(()=>setWorkspaceId(localStorage.getItem("citable_workspace")||""),[]);
+ async function createWorkspace(e:React.FormEvent){e.preventDefault();setLoading(true);setError("");try{const response=await fetch("/api/workspaces",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name})});const data=await response.json();if(!response.ok)throw new Error(data.error?.message||"Could not create workspace");localStorage.setItem("citable_workspace",data.workspace.id);setWorkspaceId(data.workspace.id);router.refresh();}catch(err){setError(err instanceof Error?err.message:"Something went wrong");}finally{setLoading(false);}}
+ if(workspaceId)return <div className="surface flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-primary">✓</span><div><p className="text-sm font-semibold">Workspace connected</p><p className="text-xs text-muted-foreground">This browser is connected to your saved workspace.</p></div></div><Button variant="outline" size="sm" className="rounded-xl" onClick={()=>{localStorage.removeItem("citable_workspace");setWorkspaceId("");}}>Switch workspace</Button></div>;
+ return <div className="surface p-5 md:p-6"><div className="flex items-start gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-primary">＋</span><div><div className="text-sm font-semibold">Create your workspace</div><p className="mt-1 text-xs leading-5 text-muted-foreground">Give your research a home. You can add documents right after setup.</p></div></div><form onSubmit={createWorkspace} className="mt-5 flex flex-col gap-2 sm:flex-row"><Input className="field flex-1" value={name} onChange={e=>setName(e.target.value)} placeholder="Workspace name" maxLength={80} required/><Button className="rounded-xl" disabled={loading||!name.trim()}>{loading?"Creating…":"Create workspace →"}</Button></form>{error&&<p role="alert" className="mt-3 text-xs text-rose-600">{error}</p>}<p className="mt-3 text-[11px] leading-5 text-muted-foreground">Early access: sign-in is not enabled yet. Do not store confidential documents in this public workspace.</p></div>;
 }

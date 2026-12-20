@@ -75,10 +75,10 @@ export default function ChatPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="mx-auto max-w-4xl space-y-7">
             <div className="mb-6 flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">Ask Citable</h1>
+                <h1 className="page-title">Ask Citable</h1>
                 <p className="text-sm text-muted-foreground">
                   Every answer cites its source. Gaps become better docs.
                 </p>
@@ -131,7 +131,7 @@ export default function ChatPage() {
 
                 <div className="space-y-4">
                   {messages.length === 0 ? (
-                    <div className="text-center py-12">
+                    <div className="text-center py-16">
                       <div className="flex items-center justify-center gap-2 mb-4">
                         <span className="text-primary">💬</span>
                         <p className="text-muted-foreground text-sm">No questions yet.</p>
