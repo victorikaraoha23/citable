@@ -23,7 +23,8 @@ Web app (Next.js 14 App Router)
   ├── Source library (add Markdown / PDF / public webpage URL / draft text)
   ├── Chat panel (ask a question, see answer + citations)
   ├── Gaps feed + draft editor
-  └── Weekly brief
+  ├── Weekly brief
+  └── Website chat settings + embeddable widget
         │
         ▼
 API layer (Next.js route handlers)
@@ -35,7 +36,9 @@ API layer (Next.js route handlers)
   ├── POST /api/drafts/approve (promote draft to source)
   ├── GET  /api/brief     (weekly gap brief)
   ├── GET  /api/health    (liveness)
-  └── GET  /api/ready     (readiness)
+  ├── GET  /api/ready     (readiness)
+  ├── GET/POST /api/widget/config (private widget settings)
+  └── POST /api/widget/:key/ask (public, origin-restricted chat)
         │
         ▼
 Core pipeline
