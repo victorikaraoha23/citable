@@ -9,7 +9,6 @@ interface Source {
   id: string;
   title: string;
   kind: string;
-  rawText: string;
   addedAt: string;
   status: string;
 }
@@ -19,6 +18,7 @@ export default function SourcesPage() {
   const [kind, setKind] = useState("md");
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -49,8 +49,8 @@ export default function SourcesPage() {
 
   const addSource = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !content) {
-      setError("Title and content are required");
+    if ((kind === "pdf" && !selectedFile) || (kind !== "pdf" && !content.trim()) || (kind === "md" || kind === "draft") && !title.trim()) {
+      setError(kind === "pdf" ? "Choose a PDF file." : kind === "url" ? "Enter a website URL." : "Title and content are required.");
       return;
     }
     setLoading(true);
@@ -58,16 +58,25 @@ export default function SourcesPage() {
     setSuccess("");
 
     try {
-      const res = await fetch("/api/sources", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ workspaceId, title, kind, content }),
-      });
+      let res: Response;
+      if (kind === "pdf") {
+        const form = new FormData();
+        form.set("workspaceId", workspaceId);
+        form.set("title", title);
+        form.set("file", selectedFile as File);
+        res = await fetch("/api/sources", { method: "POST", body: form });
+      } else {
+        res = await fetch("/api/sources", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ workspaceId, title, kind, content }),
+        });
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message || "Request failed");
-      setSuccess(`Source "${title}" added with ${data.chunks.length} chunk(s).`);
+      setSuccess(`Source "${data.source.title}" added successfully.`);
       setTitle("");
       setContent("");
+      setSelectedFile(null);
       await fetchSources();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
@@ -134,7 +143,8 @@ export default function SourcesPage() {
                     >
                       <option value="md">Markdown</option>
                       <option value="draft">Draft text</option>
-                      <option value="url">URL content</option>
+                      <option value="url">Website URL</option>
+                      <option value="pdf">PDF document</option>
                     </select>
                   </div>
                   <div>
@@ -142,23 +152,34 @@ export default function SourcesPage() {
                     <Input
                       className="w-full"
                       value={title}
+                      placeholder={kind === "url" || kind === "pdf" ? "Optional — use the page or file name" : "e.g. Refund policy"}
                       onChange={(e) => setTitle(e.target.value)}
                     />
                   </div>
-                  <div>
-                    <label className="text-xs block mb-1 text-muted-foreground">Content</label>
-                    <textarea
-                      className="field"
-                      rows={6}
-                      value={content}
-                      onChange={(e) => setContent(e.target.value)}
-                    />
-                  </div>
+                  {kind === "pdf" ? (
+                    <div>
+                      <label className="text-xs block mb-1 text-muted-foreground">PDF file (up to 4 MB, 100 pages)</label>
+                      <Input type="file" accept="application/pdf,.pdf" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} />
+                      <p className="mt-1 text-xs text-muted-foreground">Scanned PDFs without selectable text are not supported yet.</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="text-xs block mb-1 text-muted-foreground">{kind === "url" ? "Website URL" : "Content"}</label>
+                      {kind === "url" ? (
+                        <>
+                          <Input className="w-full" type="url" placeholder="https://example.com/help/article" value={content} onChange={(e) => setContent(e.target.value)} />
+                          <p className="mt-1 text-xs text-muted-foreground">Imports one public webpage at a time, not an entire website.</p>
+                        </>
+                      ) : (
+                        <textarea className="field" rows={6} value={content} onChange={(e) => setContent(e.target.value)} />
+                      )}
+                    </div>
+                  )}
                   <Button
                     className="w-full"
-                    disabled={loading || !title || !content}
+                    disabled={loading || (kind === "pdf" ? !selectedFile : !content.trim()) || ((kind === "md" || kind === "draft") && !title.trim())}
                   >
-                    {loading ? "Adding…" : "Add Source"}
+                    {loading ? "Importing…" : "Add Source"}
                   </Button>
                 </form>
 
@@ -173,7 +194,7 @@ export default function SourcesPage() {
                           <div className="flex justify-between items-start">
                             <div>
                               <p className="text-sm font-medium text-foreground">{s.title}</p>
-                              <p className="text-xs text-muted-foreground">{s.kind} • {s.status}</p>
+                              <p className="text-xs text-muted-foreground">{s.kind.toUpperCase()} • {s.status}</p>
                             </div>
                             <Badge variant="secondary">{s.kind.toUpperCase()}</Badge>
                           </div>

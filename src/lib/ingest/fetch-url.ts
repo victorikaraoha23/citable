@@ -1,0 +1,121 @@
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
+import { load } from "cheerio";
+
+type PublicAddress = { address: string; family: number };
+// eslint-disable-next-line no-unused-vars
+type LookupCallback = (error: Error | null, address: string, family: number) => void;
+const MAX_RESPONSE_BYTES = 3 * 1024 * 1024;
+const MAX_REDIRECTS = 3;
+const TIMEOUT_MS = 10_000;
+
+function ipv4ToNumber(address: string): number {
+  return address.split(".").reduce((value, part) => ((value << 8) | Number(part)) >>> 0, 0);
+}
+
+function inCidr(address: string, network: string, bits: number): boolean {
+  const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
+  return (ipv4ToNumber(address) & mask) === (ipv4ToNumber(network) & mask);
+}
+
+export function isPublicIp(address: string): boolean {
+  const family = isIP(address);
+  if (family === 4) {
+    const blocked: Array<[string, number]> = [
+      ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8],
+      ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24],
+      ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24], ["203.0.113.0", 24],
+      ["224.0.0.0", 4], ["240.0.0.0", 4],
+    ];
+    return !blocked.some(([network, bits]) => inCidr(address, network, bits));
+  }
+  if (family === 6) {
+    const normalized = address.toLowerCase().split("%")[0];
+    // Only global-unicast IPv6 is accepted. This excludes loopback, link-local,
+    // unique-local, IPv4-mapped, multicast, and the documentation prefix.
+    return normalized.startsWith("2") || normalized.startsWith("3")
+      ? !normalized.startsWith("2001:db8:") && !normalized.startsWith("2001:10:") && !normalized.startsWith("2001:0:") && !normalized.startsWith("2001:2:") && !normalized.startsWith("2002:") && !normalized.startsWith("3fff:")
+      : false;
+  }
+  return false;
+}
+
+async function resolvePublicAddress(hostname: string): Promise<PublicAddress> {
+  const literalFamily = isIP(hostname);
+  const addresses = literalFamily
+    ? [{ address: hostname, family: literalFamily }]
+    : await lookup(hostname, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some((entry) => !isPublicIp(entry.address))) {
+    throw new Error("This address is not allowed. Use a publicly accessible website.");
+  }
+  return addresses[0];
+}
+
+async function requestPinned(url: URL, address: PublicAddress): Promise<{ status: number; headers: import("node:http").IncomingHttpHeaders; body: Buffer }> {
+  const transport = url.protocol === "https:" ? httpsRequest : httpRequest;
+  return new Promise((resolve, reject) => {
+    const req = transport(url, {
+      method: "GET",
+      headers: { "user-agent": "CitableBot/1.0 (+https://citable.app)", accept: "text/html,application/xhtml+xml,text/plain" },
+      lookup: ((...args: unknown[]) => {
+        const callback = args[2] as LookupCallback;
+        callback(null, address.address, address.family);
+      }) as never,
+      servername: url.hostname,
+    }, (res) => {
+      const chunks: Buffer[] = [];
+      let size = 0;
+      res.on("data", (chunk: Buffer) => {
+        size += chunk.length;
+        if (size > MAX_RESPONSE_BYTES) {
+          req.destroy(new Error("The webpage is too large to import (3 MB maximum)."));
+          return;
+        }
+        chunks.push(Buffer.from(chunk));
+      });
+      res.on("end", () => resolve({ status: res.statusCode || 0, headers: res.headers, body: Buffer.concat(chunks) }));
+      res.on("error", reject);
+    });
+    req.setTimeout(TIMEOUT_MS, () => req.destroy(new Error("The website took too long to respond.")));
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+export async function fetchUrlText(input: string): Promise<{ title: string; text: string; canonicalUrl: string }> {
+  let current: URL;
+  try { current = new URL(input); } catch { throw new Error("Enter a valid website URL."); }
+  for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
+    if (!["http:", "https:"].includes(current.protocol) || current.username || current.password || current.port && current.port !== (current.protocol === "https:" ? "443" : "80")) {
+      throw new Error("Only public HTTP or HTTPS website URLs are supported.");
+    }
+    const hostname = current.hostname.toLowerCase();
+    if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local") || hostname.endsWith(".internal")) {
+      throw new Error("Private or local network addresses cannot be imported.");
+    }
+    const address = await resolvePublicAddress(hostname);
+    const response = await requestPinned(current, address);
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.location;
+      if (!location || redirects === MAX_REDIRECTS) throw new Error("The website redirected too many times.");
+      current = new URL(location, current);
+      continue;
+    }
+    if (response.status < 200 || response.status >= 300) throw new Error(`The website returned an error (${response.status}).`);
+    const type = String(response.headers["content-type"] || "").toLowerCase();
+    if (!/(text\/html|application\/xhtml\+xml|text\/plain)/.test(type)) throw new Error("This URL does not point to a supported webpage or text document.");
+    const source = response.body.toString("utf8");
+    if (type.includes("text/plain")) return { title: current.hostname, text: source.trim(), canonicalUrl: current.toString() };
+    const $ = load(source);
+    $("script, style, noscript, nav, header, footer, aside, form, svg").remove();
+    const title = $("title").first().text().trim() || $("h1").first().text().trim() || current.hostname;
+    const main = $("main, article").first();
+    const text = (main.length ? main.text() : $("body").text()).replace(/\s+/g, " ").trim();
+    if (!text) throw new Error("No readable text was found on this webpage.");
+    if (text.length > 2_000_000) throw new Error("The extracted webpage text is too large to import.");
+    return { title, text, canonicalUrl: current.toString() };
+  }
+  throw new Error("Unable to import this URL.");
+}
