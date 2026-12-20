@@ -20,6 +20,7 @@ export default function SourcesPage() {
   const [content, setContent] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
+  const [deletingId, setDeletingId] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [sources, setSources] = useState<Source[]>([]);
@@ -46,6 +47,28 @@ export default function SourcesPage() {
   useEffect(() => {
     if (workspaceId) fetchSources();
   }, [workspaceId]);
+
+  const deleteSource = async (source: Source) => {
+    if (!window.confirm(`Delete "${source.title}" and remove it from future answers?`)) return;
+    setDeletingId(source.id);
+    setError("");
+    setSuccess("");
+    try {
+      const res = await fetch(`/api/sources/${source.id}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "Could not delete source.");
+      setSources((current) => current.filter((item) => item.id !== source.id));
+      setSuccess(`"${source.title}" was removed from your knowledge base.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete source.");
+    } finally {
+      setDeletingId("");
+    }
+  };
 
   const addSource = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -196,7 +219,20 @@ export default function SourcesPage() {
                               <p className="text-sm font-medium text-foreground">{s.title}</p>
                               <p className="text-xs text-muted-foreground">{s.kind.toUpperCase()} • {s.status}</p>
                             </div>
-                            <Badge variant="secondary">{s.kind.toUpperCase()}</Badge>
+                            <div className="flex items-center gap-2">
+                              <Badge variant="secondary">{s.kind.toUpperCase()}</Badge>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 px-2 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                                disabled={deletingId === s.id || s.status === "processing"}
+                                onClick={() => deleteSource(s)}
+                                aria-label={`Delete ${s.title}`}
+                              >
+                                {deletingId === s.id ? "Removing…" : "Delete"}
+                              </Button>
+                            </div>
                           </div>
                         </Card>
                       ))}
