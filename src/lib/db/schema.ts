@@ -46,7 +46,7 @@ export const answer = pgTable("answer", {
     .references(() => question.id),
   text: text("text").notNull(),
   confidence: integer("confidence").notNull(), // 0-100
-  citations: jsonb("citations").$type<Array<{ chunkId: string; sourceId: string; quote: string }>>(),
+  citations: jsonb("citations").$type<Array<{ chunkId: string; sourceId: string; sourceTitle?: string; anchor?: string | null; quote: string }>>(),
 });
 
 export const gap = pgTable("gap", {
