@@ -2,22 +2,11 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
-import { verifyToken } from "@/lib/auth/token";
-import { getDb, gap, source } from "@/lib/db";
+import { getDb, gap, source, question } from "@/lib/db";
 import { eq, gte, and } from "drizzle-orm";
 
 export async function GET(req: Request): Promise<Response> {
   try {
-    const authHeader = req.headers.get("authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Missing or invalid token" } },
-        { status: 401 }
-      );
-    }
-
-    const token = authHeader.substring(7);
-    await verifyToken(token);
 
     const url = new URL(req.url);
     const workspaceId = url.searchParams.get("workspaceId");
@@ -35,21 +24,17 @@ export async function GET(req: Request): Promise<Response> {
     const db = getDb();
 
     const gaps = await db
-      .select()
+      .select({ status: gap.status, questionText: question.text })
       .from(gap)
-      .where(
-        and(
-          eq(gap.workspaceId, workspaceId),
-          gte(gap.createdAt, periodStart)
-        )
-      );
+      .innerJoin(question, eq(question.id, gap.questionId))
+      .where(and(eq(gap.workspaceId, workspaceId), gte(gap.createdAt, periodStart)));
 
     const gapsOpened = gaps.filter((g) => g.status === "open").length;
     const gapsClosed = gaps.filter((g) => g.status === "closed").length;
 
     const questionCounts: Record<string, number> = {};
     for (const g of gaps) {
-      const q = (g as any).questionText;
+      const q = g.questionText;
       if (q) {
         questionCounts[q] = (questionCounts[q] || 0) + 1;
       }
@@ -78,6 +63,7 @@ export async function GET(req: Request): Promise<Response> {
       newDocs: newDocs.length,
     });
   } catch (err) {
+    console.error("Brief API failed:", err);
     return NextResponse.json(
       { error: { code: "INTERNAL_ERROR", message: "Something went wrong" } },
       { status: 500 }

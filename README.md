@@ -19,7 +19,7 @@ Most chatbots answer badly and silently. Citable tells you exactly what it doesn
 
 ```
 Web app (Next.js 14 App Router)
-  ├── Auth + workspace
+  ├── Workspace setup (authentication intentionally deferred)
   ├── Source library (add markdown / PDF / draft text)
   ├── Chat panel (ask a question, see answer + citations)
   ├── Gaps feed + draft editor
@@ -27,8 +27,7 @@ Web app (Next.js 14 App Router)
         │
         ▼
 API layer (Next.js route handlers)
-  ├── POST /api/auth/register
-  ├── POST /api/auth/login
+  ├── POST /api/workspaces (create workspace)
   ├── POST /api/sources   (create + list)
   ├── POST /api/ask       (retrieval + LLM answer + gap logging)
   ├── GET  /api/gaps      (open gaps with drafts)
@@ -49,7 +48,7 @@ Core pipeline
 - **Framework:** Next.js 14 (App Router), React 18
 - **Styling:** Tailwind CSS
 - **Database:** PostgreSQL (Neon serverless compatible) via Drizzle ORM
-- **Auth:** JWT (jsonwebtoken) + bcryptjs password hashing
+- **Authentication:** Not implemented yet; API access is temporarily unauthenticated.
 - **LLM/Embeddings:** OpenRouter (google/gemini-2.0-flash-001, text-embedding-3-small)
 - **Testing:** Vitest
 - **Linting:** ESLint + TypeScript strict
@@ -81,7 +80,6 @@ cp .env.example .env.local
 | Variable | Description | Required |
 |----------|-------------|----------|
 | `DATABASE_URL` | PostgreSQL connection string | Yes |
-| `JWT_SECRET` | Signing key for auth tokens (generate: `openssl rand -base64 32`) | Yes |
 | `OPENROUTER_API_KEY` | OpenRouter API key for LLM and embeddings | Yes |
 | `LOG_LEVEL` | Logging level: debug, info, warn, error (default: info) | No |
 | `NEXT_PUBLIC_APP_URL` | Application URL for callbacks | No |
@@ -132,30 +130,29 @@ Citable is ready for Vercel deployment. Connect your GitHub repository to Vercel
 
 No `vercel.json` is required — Next.js is auto-detected.
 
-You must provision a Neon Postgres database and set `DATABASE_URL`, `JWT_SECRET`, and `OPENROUTER_API_KEY` in your Vercel project settings.
+You must provision a Neon Postgres database and set `DATABASE_URL` and `OPENROUTER_API_KEY` in your Vercel project settings.
 
 ## Known limitations
 
 - No vector database — retrieval uses brute-force cosine similarity over all chunks (limited to 1,000 chunks per query). Suitable for small-to-medium knowledge bases.
 - URL sources are not auto-fetched; content must be pasted directly.
 - PDF parsing extracts text only (no images/tables).
-- No multi-user roles — single workspace per user.
+- No account system or multi-user roles; a workspace ID is stored in the current browser only.
 - No Stripe billing integration — pricing page is configured but payment processing is not implemented.
 - UI component tests require jsdom setup (not yet configured).
 - No e2e tests configured.
 
 ## Security
 
-- All API routes require JWT authentication (except auth register/login).
-- Passwords are hashed with bcrypt (12 salt rounds).
-- JWT secrets and API keys are validated at boot via `validateBootEnv()`.
+- Authentication is intentionally disabled for this development phase. Workspace IDs are identifiers, not access controls; anyone who obtains one can access its data. Do not use this deployment for confidential or production customer data until authentication and authorization are implemented.
+- API keys are validated at boot via `validateBootEnv()`.
 - Environment variables are never logged.
 - Error responses use a consistent envelope: `{ error: { code, message } }`.
 - No hardcoded secrets in source code.
 
 ## Project status
 
-CI is green. All lint, typecheck, unit tests, and production build pass on every push.
+CI runs type checking, lint, unit tests, and a production build on every push.
 
 ## License
 

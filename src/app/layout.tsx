@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
 
 export const metadata: Metadata = {
-  title: "MeterGuard — Support chatbots with citations",
+  title: "Citable — Support chatbots with citations",
   description:
     "Upload your docs, get a chat widget that cites its sources, and close every gap.",
 };

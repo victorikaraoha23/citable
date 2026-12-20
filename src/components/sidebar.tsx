@@ -19,11 +19,11 @@ export function Sidebar() {
   const { theme, toggle } = useThemeContext();
 
   return (
-    <aside className="fixed left-0 top-0 h-full w-64 border-r border-border bg-background z-50">
+    <aside className="hidden md:flex md:flex-col relative shrink-0 h-full w-64 border-r border-border bg-background">
       <div className="flex h-16 items-center justify-between px-4">
         <div className="flex items-center gap-2">
-          <span className="text-primary font-bold text-xl">MG</span>
-          <span className="font-bold text-xl tracking-tight">MeterGuard</span>
+          <span className="text-primary font-bold text-xl">C</span>
+          <span className="font-bold text-xl tracking-tight">Citable</span>
         </div>
         <button
           onClick={() => toggle(theme === "dark" ? "light" : "dark")}
@@ -53,21 +53,8 @@ export function Sidebar() {
           );
         })}
       </nav>
-      <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-border">
-        <div className="flex items-center gap-3 rounded-md bg-accent p-2">
-          <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold">
-            V
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-foreground truncate">Victor</p>
-            <p className="text-xs text-muted-foreground truncate">
-              victorikaraoha23@gmail.com
-            </p>
-          </div>
-          <button className="ml-auto text-xs text-muted-foreground hover:text-foreground">
-            Sign out
-          </button>
-        </div>
+      <div className="mt-auto p-4 border-t border-border text-xs text-muted-foreground">
+        Authentication will be added in a later release.
       </div>
     </aside>
   );

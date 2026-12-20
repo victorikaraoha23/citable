@@ -2,12 +2,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
-import { verifyToken } from "@/lib/auth/token";
 import { embedText } from "@/lib/embedding/embed";
 import { generateAnswer } from "@/lib/llm/answer";
 import { shouldCreateGap } from "@/lib/gaps/detect-gap";
 import { cosineSimilarity } from "@/lib/retrieval/similarity";
-import { getDb, chunk as chunkTable, question, answer, gap as gapTable } from "@/lib/db";
+import { getDb, chunk as chunkTable, source as sourceTable, question, answer, gap as gapTable } from "@/lib/db";
+import { eq } from "drizzle-orm";
 
 const TOP_K = 6;
 
@@ -20,26 +20,14 @@ interface StoredChunk {
 
 export async function POST(req: Request): Promise<Response> {
   try {
-    const authHeader = req.headers.get("authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
+    const { question: questionText, workspaceId } = await req.json();
+    if (!workspaceId || typeof workspaceId !== "string") {
       return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Missing or invalid token" } },
-        { status: 401 }
+        { error: { code: "VALIDATION_ERROR", message: "workspaceId is required" } },
+        { status: 400 }
       );
     }
-
-    const token = authHeader.substring(7);
-    const payload = await verifyToken(token);
-
-    if (!payload.workspaceId) {
-      return NextResponse.json(
-        { error: { code: "INTERNAL_ERROR", message: "User has no workspace" } },
-        { status: 500 }
-      );
-    }
-
-    const { question: questionText } = await req.json();
-    if (!questionText) {
+    if (!questionText || typeof questionText !== "string" || !questionText.trim()) {
       return NextResponse.json(
         { error: { code: "VALIDATION_ERROR", message: "Question is required" } },
         { status: 400 }
@@ -49,8 +37,10 @@ export async function POST(req: Request): Promise<Response> {
     const db = getDb();
 
     const rows = await db
-      .select()
+      .select({ id: chunkTable.id, text: chunkTable.text, embedding: chunkTable.embedding, sourceId: chunkTable.sourceId })
       .from(chunkTable)
+      .innerJoin(sourceTable, eq(sourceTable.id, chunkTable.sourceId))
+      .where(eq(sourceTable.workspaceId, workspaceId))
       .limit(1000);
 
     const allChunks: StoredChunk[] = (rows as any[]).map((r) => ({
@@ -76,7 +66,7 @@ export async function POST(req: Request): Promise<Response> {
     const [qRow] = await db
       .insert(question)
       .values({
-        workspaceId: payload.workspaceId,
+        workspaceId,
         text: questionText,
         channel: "web",
       })
@@ -95,7 +85,7 @@ export async function POST(req: Request): Promise<Response> {
         .insert(gapTable)
         .values({
           questionId: qRow.id,
-          workspaceId: payload.workspaceId,
+          workspaceId,
           reason: gapResult.reason,
           status: "open",
         })
@@ -111,6 +101,7 @@ export async function POST(req: Request): Promise<Response> {
       gap: gapRow,
     });
   } catch (err) {
+    console.error("Ask API failed:", err);
     return NextResponse.json(
       { error: { code: "INTERNAL_ERROR", message: "Something went wrong" } },
       { status: 500 }
