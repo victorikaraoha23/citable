@@ -1,5 +1,5 @@
-import { workspaceHeaders } from "@/lib/workspace-client";
 "use client";
+import { workspaceHeaders } from "@/lib/workspace-client";
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
