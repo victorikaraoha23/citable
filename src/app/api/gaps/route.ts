@@ -1,3 +1,4 @@
+import { hasWorkspaceAccess } from "@/lib/security/workspace-access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export async function GET(req: Request): Promise<Response> {
     const workspaceId = new URL(req.url).searchParams.get("workspaceId");
     if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required" } }, { status: 400 });
 
+    if (!(await hasWorkspaceAccess(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
     const db = getDb();
     const rows = await db.select({
       id: gap.id, reason: gap.reason, status: gap.status, createdAt: gap.createdAt,

@@ -19,7 +19,7 @@ Most chatbots answer badly and silently. Citable tells you exactly what it doesn
 
 ```
 Web app (Next.js 14 App Router)
-  ├── Workspace setup (authentication intentionally deferred)
+  ├── Workspace setup (one-time browser-held workspace access key)
   ├── Source library (add Markdown / PDF / public webpage URL / draft text)
   ├── Chat panel (ask a question, see answer + citations)
   ├── Gaps feed + draft editor
@@ -49,7 +49,7 @@ Core pipeline
 - **Framework:** Next.js 14 (App Router), React 18
 - **Styling:** Tailwind CSS
 - **Database:** PostgreSQL (Neon serverless compatible) via Drizzle ORM
-- **Authentication:** Not implemented yet; API access is temporarily unauthenticated.
+- **Access control:** Per-workspace 256-bit bearer keys; account login and multi-user identity are not implemented.
 - **LLM/Embeddings:** OpenRouter (google/gemini-2.0-flash-001, text-embedding-3-small)
 - **Testing:** Vitest
 - **Linting:** ESLint + TypeScript strict
@@ -91,6 +91,8 @@ cp .env.example .env.local
 npm run db:generate
 npm run db:push
 ```
+
+For an existing database, also apply `migrations/0001_workspace_access_key.sql` in the Neon SQL Editor (or your PostgreSQL migration runner) before deploying this version. Existing workspaces have no access key and must be recreated from the dashboard; their existing records are not deleted. New workspace keys are returned once and stored in that browser's local storage.
 
 ### 4. Run locally
 
@@ -139,14 +141,17 @@ You must provision a Neon Postgres database and set `DATABASE_URL` and `OPENROUT
 - PDF uploads are limited to 4 MB and 100 pages; parsing extracts selectable text only (no OCR, images, or reliable table extraction).
 - URL import fetches one public HTTP/HTTPS page at a time; it does not crawl a whole site, follow private-network addresses, or import unsupported binary content.
 - The embeddable website chat widget is not implemented yet; chat currently runs inside the Citable dashboard.
-- No account system or multi-user roles; a workspace ID is stored in the current browser only.
+- No account system or multi-user roles. Each workspace uses a random browser-held access key; losing the browser's local storage means losing access to that workspace.
 - No Stripe billing integration — pricing page is configured but payment processing is not implemented.
 - UI component tests require jsdom setup (not yet configured).
 - No e2e tests configured.
 
 ## Security
 
-- Authentication is intentionally disabled for this development phase. Workspace IDs are identifiers, not access controls; anyone who obtains one can access its data. Do not use this deployment for confidential or production customer data until authentication and authorization are implemented.
+- Every workspace-scoped API requires a 256-bit random bearer key in the `x-workspace-key` header. Only its SHA-256 digest is stored in PostgreSQL; the raw key is returned once at workspace creation and kept in browser local storage.
+- Workspace IDs alone no longer grant access. Existing workspaces without a key are denied access and must be recreated; their database records are left intact.
+- The chat endpoint allows at most 100 questions per workspace per UTC day to cap accidental or automated model spend. This is a per-workspace usage guard, not a billing system or distributed IP rate limiter.
+- This is not full account authentication: keys are browser-held bearer credentials and can be exposed by an XSS vulnerability or a compromised device. Do not upload highly sensitive or regulated data until account authentication, recovery, and stronger operational controls are implemented.
 - API keys are validated at boot via `validateBootEnv()`.
 - Environment variables are never logged.
 - Error responses use a consistent envelope: `{ error: { code, message } }`.

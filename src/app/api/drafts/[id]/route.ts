@@ -1,3 +1,4 @@
+import { hasWorkspaceAccess } from "@/lib/security/workspace-access";
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { getDb, draft, gap } from "@/lib/db";
@@ -16,6 +17,7 @@ export async function PATCH(req: Request, context: { params: { id: string } }): 
       return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "A title and answer are required. Check the field lengths." } }, { status: 400 });
     }
 
+    if (!(await hasWorkspaceAccess(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
     const db = getDb();
     const [row] = await db.select({ draftRow: draft, gapRow: gap })
       .from(draft).innerJoin(gap, eq(gap.id, draft.gapId))

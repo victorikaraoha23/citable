@@ -1,3 +1,4 @@
+import { workspaceHeaders } from "@/lib/workspace-client";
 "use client";
 
 import { useState, useEffect } from "react";
@@ -28,7 +29,7 @@ export default function BriefPage() {
     if (!workspaceId) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/brief?workspaceId=${workspaceId}`);
+      const res = await fetch(`/api/brief?workspaceId=${workspaceId}`, { headers: workspaceHeaders() });
       if (!res.ok) throw new Error("Failed to load brief");
       const data = await res.json();
       setBrief(data);
