@@ -114,7 +114,7 @@ export default function GapsPage() {
         <Card><CardContent className="p-6 text-center">
           <h2 className="mb-2 text-lg font-semibold">Set up a workspace first</h2>
           <p className="mb-4 text-sm text-muted-foreground">Your unanswered questions will appear here.</p>
-          <Button asChild><a href="/dashboard">Go to dashboard</a></Button>
+          <a href="/dashboard" className="action-link">Go to dashboard →</a>
         </CardContent></Card>
       ) : (
         <>
