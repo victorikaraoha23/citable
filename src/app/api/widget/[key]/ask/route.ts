@@ -61,7 +61,6 @@ export async function POST(req: Request, context: { params: Promise<{ key: strin
   } catch (error) {
     if (isRequestBodyTooLarge(error)) return NextResponse.json({ error: { code: "REQUEST_TOO_LARGE", message: "Question is too large." } }, { status: 413, headers: req.headers.get("origin") ? cors(req.headers.get("origin")!) : undefined });
     if (isRequestBodyInvalid(error)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "A valid JSON object is required." } }, { status: 400, headers: req.headers.get("origin") ? cors(req.headers.get("origin")!) : undefined });
-    if (error instanceof SyntaxError) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "A valid JSON object is required." } }, { status: 400, headers: req.headers.get("origin") ? cors(req.headers.get("origin")!) : undefined });
     console.error("Public widget ask failed:", error);
     const origin = req.headers.get("origin");
     return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "The chat service is temporarily unavailable." } }, { status: 500, headers: origin ? cors(origin) : undefined });
