@@ -1,5 +1,6 @@
 "use client";
-import { workspaceHeaders } from "@/lib/workspace-client";
+import { getStoredWorkspace, workspaceHeaders } from "@/lib/workspace-client";
+import { WorkspaceGate } from "@/components/workspace-gate";
 
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,7 +21,7 @@ export default function BriefPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setWorkspaceId(localStorage.getItem("citable_workspace") || "");
+    setWorkspaceId(getStoredWorkspace()?.id || "");
   }, []);
 
   const fetchBrief = async () => {
@@ -47,19 +48,7 @@ export default function BriefPage() {
             <div className="page-header mb-0"><div><p className="eyebrow mb-2">WHAT CHANGED</p><h1 className="page-title">Weekly brief</h1><p className="page-subtitle">A clear summary of the questions people asked and how your knowledge base improved.</p></div></div>
 
             {!workspaceId ? (
-              <Card>
-                <CardContent className="p-6 text-center">
-                  <h2 className="text-lg font-semibold mb-2 text-foreground">
-                    Connect to view brief
-                  </h2>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Create a workspace from the dashboard to see your weekly brief.
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
-                    <a href="/dashboard" className="action-link">Set up workspace →</a>
-                  </div>
-                </CardContent>
-              </Card>
+              <WorkspaceGate description="Your brief summarizes questions, knowledge gaps, and improvements from the workspace. Create a workspace to start collecting that activity." />
             ) : (
               <>
                 {error && (

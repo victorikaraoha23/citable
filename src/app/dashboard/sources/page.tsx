@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { workspaceHeaders } from "@/lib/workspace-client";
+import { getStoredWorkspace, workspaceHeaders } from "@/lib/workspace-client";
+import { WorkspaceGate } from "@/components/workspace-gate";
+import { useRef } from "react";
 
 type Source = { id: string; title: string; kind: string; addedAt: string; status: string };
 const formats = [{ value: "url", label: "Website URL" }, { value: "pdf", label: "PDF" }, { value: "md", label: "Markdown" }, { value: "draft", label: "Text" }];
@@ -16,8 +17,9 @@ export default function SourcesPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [sources, setSources] = useState<Source[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { setWorkspaceId(localStorage.getItem("citable_workspace") || ""); }, []);
+  useEffect(() => { setWorkspaceId(getStoredWorkspace()?.id || ""); }, []);
   const fetchSources = useCallback(async () => {
     if (!workspaceId) return;
     try {
@@ -45,6 +47,7 @@ export default function SourcesPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error?.message || "Could not import this source.");
       setSuccess(`${data.source.title} was added to your knowledge base.`); setTitle(""); setContent(""); setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
       await fetchSources();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not import this source."); }
     finally { setLoading(false); }
@@ -52,14 +55,14 @@ export default function SourcesPage() {
 
   return <div className="space-y-6">
     <div className="page-header mb-0"><div><p className="eyebrow mb-2">KNOWLEDGE LIBRARY</p><h1 className="page-title">Sources</h1><p className="page-subtitle">Add the documents Citable should use when answering questions. Keep your information in one place.</p></div><span className="rounded-md border border-border bg-card px-3 py-2 text-[11px] font-medium text-muted-foreground">{sources.length} {sources.length === 1 ? "source" : "sources"}</span></div>
-    {!workspaceId ? <div className="surface p-8 text-center"><h2 className="text-[15px] font-semibold">Set up a workspace first</h2><p className="mx-auto mt-2 max-w-sm text-[12px] leading-5 text-muted-foreground">Your source library belongs to a workspace. Create one before adding documents.</p><Link href="/dashboard" className="action-link mt-5">Go to overview →</Link></div> : <>
+    {!workspaceId ? <WorkspaceGate description="Create a workspace to collect your help articles, policies, FAQs, and guides in one searchable library." /> : <>
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-[11px] text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/20 dark:text-rose-300">{error}</div>}
       {success && <div role="status" className="rounded-lg border border-[#d6e7da] bg-[#f1f8f2] px-4 py-3 text-[11px] text-[#286141] dark:border-[#31533d] dark:bg-[#1c3023] dark:text-[#c5e6ce]">{success}</div>}
       <div className="grid items-start gap-5 lg:grid-cols-[.9fr_1.1fr]">
         <section className="surface overflow-hidden"><div className="border-b border-border px-5 py-4"><p className="text-[13px] font-semibold">Add a source</p><p className="mt-1 text-[11px] text-muted-foreground">Choose the format that matches your document.</p></div><form onSubmit={addSource} className="space-y-4 p-5">
           <div><label className="mb-2 block text-[10px] font-semibold text-muted-foreground">SOURCE TYPE</label><div className="grid grid-cols-2 gap-2">{formats.map(format=><button type="button" key={format.value} onClick={()=>{setKind(format.value);setContent("");setSelectedFile(null);}} className={`h-9 rounded-md border px-3 text-[11px] font-medium transition ${kind===format.value?"border-[#9bbba4] bg-[#edf4ef] text-[#245b39] dark:border-[#426d50] dark:bg-[#20392a] dark:text-[#c9ecd4]":"border-border bg-background text-muted-foreground hover:bg-muted"}`}>{format.label}</button>)}</div></div>
           {(kind === "md" || kind === "draft" || kind === "pdf") && <div><label htmlFor="source-title" className="mb-1.5 block text-[10px] font-semibold text-muted-foreground">DOCUMENT TITLE {kind === "pdf" && <span className="font-normal">(optional)</span>}</label><input id="source-title" className="field" value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. Refund and cancellation policy" maxLength={180}/></div>}
-          {kind === "url" ? <div><label htmlFor="source-url" className="mb-1.5 block text-[10px] font-semibold text-muted-foreground">PUBLIC WEBPAGE URL</label><input id="source-url" className="field" type="url" value={content} onChange={e=>setContent(e.target.value)} placeholder="https://yourcompany.com/help/refunds"/><p className="mt-2 text-[10px] leading-5 text-muted-foreground">Imports one public page at a time. Use your help centre's main pages and key articles.</p></div> : kind === "pdf" ? <div><label htmlFor="source-file" className="mb-1.5 block text-[10px] font-semibold text-muted-foreground">PDF DOCUMENT</label><input id="source-file" className="field file:mr-3 file:rounded-md file:border-0 file:bg-[#edf4ef] file:px-3 file:py-1.5 file:text-[10px] file:font-semibold file:text-[#286141]" type="file" accept="application/pdf,.pdf" onChange={e=>setSelectedFile(e.target.files?.[0] || null)}/><p className="mt-2 text-[10px] text-muted-foreground">PDFs up to 4 MB and 100 pages. Scanned image-only PDFs are not supported.</p></div> : <div><label htmlFor="source-content" className="mb-1.5 block text-[10px] font-semibold text-muted-foreground">DOCUMENT CONTENT</label><textarea id="source-content" className="field min-h-40 resize-y" value={content} onChange={e=>setContent(e.target.value)} placeholder={kind === "md" ? "Paste Markdown content here…" : "Paste the answer or internal guidance…"}/><p className="mt-2 text-[10px] text-muted-foreground">Use clear headings and concise, accurate information.</p></div>}
+          {kind === "url" ? <div><label htmlFor="source-url" className="mb-1.5 block text-[10px] font-semibold text-muted-foreground">PUBLIC WEBPAGE URL</label><input id="source-url" className="field" type="url" value={content} onChange={e=>setContent(e.target.value)} placeholder="https://yourcompany.com/help/refunds"/><p className="mt-2 text-[10px] leading-5 text-muted-foreground">Imports one public page at a time. Use your help centre's main pages and key articles.</p></div> : kind === "pdf" ? <div><label htmlFor="source-file" className="mb-1.5 block text-[10px] font-semibold text-muted-foreground">PDF DOCUMENT</label><input ref={fileInputRef} id="source-file" className="field file:mr-3 file:rounded-md file:border-0 file:bg-[#edf4ef] file:px-3 file:py-1.5 file:text-[10px] file:font-semibold file:text-[#286141]" type="file" accept="application/pdf,.pdf" onChange={e=>setSelectedFile(e.target.files?.[0] || null)}/><p className="mt-2 text-[10px] text-muted-foreground">PDFs up to 4 MB and 100 pages. Scanned image-only PDFs are not supported.</p></div> : <div><label htmlFor="source-content" className="mb-1.5 block text-[10px] font-semibold text-muted-foreground">DOCUMENT CONTENT</label><textarea id="source-content" className="field min-h-40 resize-y" value={content} onChange={e=>setContent(e.target.value)} placeholder={kind === "md" ? "Paste Markdown content here…" : "Paste the answer or internal guidance…"}/><p className="mt-2 text-[10px] text-muted-foreground">Use clear headings and concise, accurate information.</p></div>}
           <button type="submit" disabled={loading || !workspaceId} className="action-link w-full disabled:cursor-not-allowed disabled:opacity-50">{loading ? "Adding to your library…" : "Add to knowledge base →"}</button>
         </form></section>
         <section className="surface overflow-hidden"><div className="flex items-center justify-between border-b border-border px-5 py-4"><div><p className="text-[13px] font-semibold">Your documents</p><p className="mt-1 text-[11px] text-muted-foreground">Information currently available to Citable.</p></div><button onClick={()=>void fetchSources()} className="rounded-md border border-border px-2.5 py-1.5 text-[10px] font-semibold text-muted-foreground hover:bg-muted">Refresh ↻</button></div>

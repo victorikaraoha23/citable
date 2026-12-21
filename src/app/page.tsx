@@ -13,7 +13,7 @@ export default function LandingPage() {
       <div className="mx-auto flex h-[68px] max-w-[1240px] items-center justify-between px-5 lg:px-8">
         <Brand href="/" iconSize={36} />
         <nav className="hidden items-center gap-8 md:flex"><a href="#how-it-works" className="text-[13px] font-medium text-[#626d66] transition hover:text-[#173c2c] dark:text-[#aab6ad]">How it works</a><a href="#why-citable" className="text-[13px] font-medium text-[#626d66] transition hover:text-[#173c2c] dark:text-[#aab6ad]">Why Citable</a><Link href="/pricing" className="text-[13px] font-medium text-[#626d66] transition hover:text-[#173c2c] dark:text-[#aab6ad]">Pricing</Link></nav>
-        <div className="flex items-center gap-4"><Link href="/dashboard" className="hidden text-[12px] font-semibold text-[#59655d] hover:text-[#173c2c] sm:inline-flex dark:text-[#b5c1b8]">Sign in</Link><Link href="/dashboard" className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#173c2c] px-4 text-[12px] font-semibold text-white transition hover:bg-[#24543b]">Get started <span aria-hidden="true">↗</span></Link></div>
+        <div className="flex items-center gap-4"><Link href="/dashboard" className="hidden text-[12px] font-semibold text-[#59655d] hover:text-[#173c2c] sm:inline-flex dark:text-[#b5c1b8]">Open workspace</Link><Link href="/dashboard" className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#173c2c] px-4 text-[12px] font-semibold text-white transition hover:bg-[#24543b]">Get started <span aria-hidden="true">↗</span></Link></div>
       </div>
     </header>
 
