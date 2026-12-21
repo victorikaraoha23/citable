@@ -12,8 +12,8 @@ beforeEach(() => {
   process.env.LOG_LEVEL = "debug";
   errorMock = vi.fn();
   logMock = vi.fn();
-  console.error = errorMock;
-  console.log = logMock;
+  console.error = errorMock as unknown as typeof console.error;
+  console.log = logMock as unknown as typeof console.log;
 });
 
 afterEach(() => {

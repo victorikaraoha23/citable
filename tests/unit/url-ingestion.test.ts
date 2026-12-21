@@ -10,13 +10,13 @@ describe("URL import network safeguards", () => {
   });
 
   it("blocks private, loopback, link-local, and reserved IPv4 ranges", () => {
-    for (const address of ["10.0.0.1", "127.0.0.1", "169.254.10.2", "172.16.0.1", "192.168.1.2", "100.64.0.1", "224.0.0.1", "203.0.113.4"]) {
+    for (const address of ["10.0.0.1", "127.0.0.1", "169.254.10.2", "172.16.0.1", "192.168.1.2", "100.64.0.1", "224.0.0.1", "203.0.113.4", "192.88.99.1"]) {
       expect(isPublicIp(address)).toBe(false);
     }
   });
 
   it("blocks non-global IPv6 ranges", () => {
-    for (const address of ["::1", "fe80::1", "fc00::1", "ff02::1", "2001:db8::1", "2002:0808:0808::1", "3fff::1"]) {
+    for (const address of ["::1", "fe80::1", "fc00::1", "ff02::1", "2001:db8::1", "2001:20::1", "2002:0808:0808::1", "3fff::1"]) {
       expect(isPublicIp(address)).toBe(false);
     }
   });

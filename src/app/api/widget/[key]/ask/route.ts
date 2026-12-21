@@ -26,21 +26,23 @@ function cors(origin: string) {
   };
 }
 
-export async function OPTIONS(req: Request, context: { params: { key: string } }): Promise<Response> {
+export async function OPTIONS(req: Request, context: { params: Promise<{ key: string }> }): Promise<Response> {
   try {
+    const { key } = await context.params;
     const origin = req.headers.get("origin");
-    if (!origin || !(await resolveWidget(context.params.key, origin))) return new Response(null, { status: 403 });
+    if (!origin || !(await resolveWidget(key, origin))) return new Response(null, { status: 403 });
     return new Response(null, { status: 204, headers: cors(origin) });
   } catch {
     return new Response(null, { status: 503 });
   }
 }
 
-export async function POST(req: Request, context: { params: { key: string } }): Promise<Response> {
+export async function POST(req: Request, context: { params: Promise<{ key: string }> }): Promise<Response> {
   try {
+    const { key } = await context.params;
     const origin = req.headers.get("origin");
     if (!origin) return NextResponse.json({ error: { code: "ORIGIN_REQUIRED", message: "A website origin is required." } }, { status: 403 });
-    const widget = await resolveWidget(context.params.key, origin);
+    const widget = await resolveWidget(key, origin);
     if (!widget) return NextResponse.json({ error: { code: "WIDGET_ORIGIN_DENIED", message: "This website is not allowed to use this chat widget." } }, { status: 403 });
     const contentLength = Number(req.headers.get("content-length") || 0);
     if (contentLength > 8_000) return NextResponse.json({ error: { code: "REQUEST_TOO_LARGE", message: "Question is too large." } }, { status: 413, headers: cors(origin) });

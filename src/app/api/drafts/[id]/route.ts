@@ -6,8 +6,9 @@ import { getDb, draft, gap } from "@/lib/db";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function PATCH(req: Request, context: { params: { id: string } }): Promise<Response> {
+export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
   try {
+    const { id } = await context.params;
     const body = await req.json();
     const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
     const title = typeof body.title === "string" ? body.title.trim() : "";
@@ -21,14 +22,14 @@ export async function PATCH(req: Request, context: { params: { id: string } }): 
     const db = getDb();
     const [row] = await db.select({ draftRow: draft, gapRow: gap })
       .from(draft).innerJoin(gap, eq(gap.id, draft.gapId))
-      .where(and(eq(draft.id, context.params.id), eq(gap.workspaceId, workspaceId)));
+      .where(and(eq(draft.id, id), eq(gap.workspaceId, workspaceId)));
     if (!row || row.draftRow.approvedAt || row.gapRow.status === "closed") {
       return NextResponse.json({ error: { code: "NOT_FOUND", message: "Editable draft not found" } }, { status: 404 });
     }
 
     const text = JSON.stringify({ format: "citable-draft-v1", title, body: content, notes });
-    await db.update(draft).set({ text }).where(eq(draft.id, context.params.id));
-    return NextResponse.json({ draft: { id: context.params.id, title, body: content, notes } });
+    await db.update(draft).set({ text }).where(eq(draft.id, id));
+    return NextResponse.json({ draft: { id: id, title, body: content, notes } });
   } catch (err) {
     console.error("Draft update failed:", err);
     return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "Could not save draft changes" } }, { status: 500 });

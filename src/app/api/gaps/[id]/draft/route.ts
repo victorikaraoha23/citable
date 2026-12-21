@@ -1,6 +1,6 @@
 import { hasWorkspaceAccess } from "@/lib/security/workspace-access";
 import { NextResponse } from "next/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gt, asc } from "drizzle-orm";
 import { getDb, chunk, draft, gap, question, source } from "@/lib/db";
 import { embedText } from "@/lib/embedding/embed";
 import { cosineSimilarity } from "@/lib/retrieval/similarity";
@@ -9,23 +9,24 @@ import { generateDraft } from "@/lib/llm/draft";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_CHUNKS = 5000;
+const CHUNK_BATCH_SIZE = 500;
 
 export async function POST(
   req: Request,
-  context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ): Promise<Response> {
   try {
+    const { id } = await context.params;
     const body = await req.json();
     const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
-    if (!workspaceId || !context.params.id) {
+    if (!workspaceId || !id) {
       return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required" } }, { status: 400 });
     }
 
     if (!(await hasWorkspaceAccess(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
     const db = getDb();
     const [gapRow] = await db.select().from(gap)
-      .where(and(eq(gap.id, context.params.id), eq(gap.workspaceId, workspaceId)));
+      .where(and(eq(gap.id, id), eq(gap.workspaceId, workspaceId)));
     if (!gapRow || gapRow.status === "closed") {
       return NextResponse.json({ error: { code: "NOT_FOUND", message: "Open gap not found" } }, { status: 404 });
     }
@@ -36,21 +37,36 @@ export async function POST(
       return NextResponse.json({ error: { code: "NOT_FOUND", message: "Question not found" } }, { status: 404 });
     }
 
-    const rows = await db.select({
-      id: chunk.id, text: chunk.text, embedding: chunk.embedding,
-    }).from(chunk).innerJoin(source, eq(source.id, chunk.sourceId))
-      .where(and(eq(source.workspaceId, workspaceId), eq(source.status, "ready")))
-      .limit(MAX_CHUNKS);
-
     const queryVector = await embedText(questionRow.text);
-    const closest = rows.flatMap((row) => {
-      if (!row.embedding) return [];
-      try {
-        const vector: unknown = JSON.parse(row.embedding);
-        if (!Array.isArray(vector) || !vector.every((n) => typeof n === "number" && Number.isFinite(n))) return [];
-        return [{ id: row.id, text: row.text, score: cosineSimilarity(queryVector, vector) }];
-      } catch { return []; }
-    }).sort((a, b) => b.score - a.score).slice(0, 6).map(({ id, text }) => ({ id, text }));
+    let lastId: string | undefined;
+    let hasMore = true;
+    let best: Array<{ id: string; text: string; score: number }> = [];
+    while (hasMore) {
+      const rows = await db.select({
+        id: chunk.id, text: chunk.text, embedding: chunk.embedding,
+      }).from(chunk).innerJoin(source, eq(source.id, chunk.sourceId))
+        .where(lastId
+          ? and(eq(source.workspaceId, workspaceId), eq(source.status, "ready"), gt(chunk.id, lastId))
+          : and(eq(source.workspaceId, workspaceId), eq(source.status, "ready")))
+        .orderBy(asc(chunk.id))
+        .limit(CHUNK_BATCH_SIZE);
+
+      if (rows.length === 0) break;
+      lastId = rows[rows.length - 1].id;
+      for (const row of rows) {
+        if (!row.embedding) continue;
+        try {
+          const vector: unknown = JSON.parse(row.embedding);
+          if (!Array.isArray(vector) || !vector.length || !vector.every((n) => typeof n === "number" && Number.isFinite(n))) continue;
+          const score = cosineSimilarity(queryVector, vector);
+          if (Number.isFinite(score)) best.push({ id: row.id, text: row.text, score });
+        } catch { /* Skip malformed legacy embeddings. */ }
+      }
+      best.sort((a, b) => b.score - a.score);
+      if (best.length > 6) best.length = 6;
+      if (rows.length < CHUNK_BATCH_SIZE) hasMore = false;
+    }
+    const closest = best.map(({ id, text }) => ({ id, text }));
 
     const result = await generateDraft(questionRow.text, closest);
     if (!result.title.trim() || !result.body.trim()) {
