@@ -1,3 +1,42 @@
 import Link from "next/link";
-import {pricingTiers} from "@/components/landing-data";
-export default function PricingPage(){return <main className="min-h-screen bg-[#f7f8f9] px-5 py-12 text-[#202722] dark:bg-[#0d1310] dark:text-[#f0f4f1] md:px-8 md:py-20"><div className="mx-auto max-w-6xl"><Link href="/" className="text-[12px] font-semibold text-[#286141] dark:text-[#b9dfc5]">← Back to Citable</Link><div className="mx-auto mt-12 max-w-xl text-center"><div className="eyebrow mb-3">Straightforward plans</div><h1 className="text-[36px] font-semibold leading-[1.08] tracking-[-.055em] md:text-[44px]">Pricing that grows with your knowledge.</h1><p className="mt-4 text-sm leading-6 text-muted-foreground">Choose a plan that fits how much your team needs to document and ask.</p></div><div className="mt-12 grid gap-3 md:grid-cols-3">{pricingTiers.map(t=><article key={t.name} className={"surface relative flex flex-col p-6 "+(t.popular?"border-primary ring-1 ring-primary/20":"")}><div className="eyebrow">{t.name}</div><div className="mt-4 text-4xl font-semibold tracking-[-.06em]">{t.price}<span className="ml-1 text-xs font-normal tracking-normal text-muted-foreground">{t.period}</span></div><p className="mt-2 text-xs text-muted-foreground">{t.description}</p><div className="my-6 h-px bg-border"/><ul className="flex-1 space-y-3">{t.features.map(f=><li key={f} className="flex gap-2 text-xs text-muted-foreground"><span className="text-primary">✓</span>{f}</li>)}</ul><Link href="/dashboard" className={"mt-8 inline-flex justify-center rounded-xl px-4 py-3 text-sm font-semibold "+(t.popular?"bg-primary text-primary-foreground":"border border-border bg-background")}>{t.button} →</Link></article>)}</div><p className="mt-8 text-center text-xs text-muted-foreground">Pricing is a preview. Billing is not enabled in this early-access version.</p></div></main>}
+import { Brand } from "@/components/brand";
+
+export default function PricingPage() {
+  return (
+    <main className="min-h-screen bg-[#fbfaf6] px-5 py-10 text-[#17231b] dark:bg-[#0e1712] dark:text-[#f0f4f1] sm:px-8 sm:py-16">
+      <div className="mx-auto max-w-5xl">
+        <div className="flex items-center justify-between">
+          <Brand href="/" iconSize={34} />
+          <Link href="/" className="text-xs font-semibold text-[#286141] transition hover:text-[#173c2c] dark:text-[#b9dfc5]">← Back to Citable</Link>
+        </div>
+        <section className="mx-auto mt-20 max-w-2xl text-center sm:mt-28">
+          <p className="eyebrow">EARLY ACCESS</p>
+          <h1 className="mt-4 text-4xl font-semibold leading-[1.05] tracking-[-.06em] sm:text-6xl">Start with your knowledge. <span className="font-serif font-normal italic text-[#39734e]">Pay nothing today.</span></h1>
+          <p className="mx-auto mt-6 max-w-xl text-sm leading-7 text-muted-foreground">Citable is in early access. Workspace creation, document imports, cited answers, knowledge gaps, and the website widget are available without a subscription while billing is being prepared.</p>
+        </section>
+        <section className="surface mx-auto mt-12 max-w-2xl overflow-hidden">
+          <div className="bg-[#173c2c] px-6 py-7 text-white sm:px-9 sm:py-9">
+            <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#c8dfce]">EARLY ACCESS</p>
+            <div className="mt-3 flex items-baseline gap-2"><span className="font-serif text-5xl tracking-[-.06em]">Free</span><span className="text-xs text-[#c8dfce]">during early access</span></div>
+            <p className="mt-3 max-w-lg text-xs leading-6 text-[#d7e5da]">No payment details. No trial countdown. We will publish plan limits and billing terms before charging for anything.</p>
+          </div>
+          <div className="p-6 sm:p-9">
+            <ul className="grid gap-3 text-sm text-foreground sm:grid-cols-2">
+              {[
+                "Create a key-protected workspace",
+                "Import website pages and PDFs",
+                "Add Markdown and text documents",
+                "Ask questions with source citations",
+                "Review and approve knowledge-gap drafts",
+                "Configure the embeddable website chat",
+                "Track activity in weekly briefs",
+              ].map(item => <li key={item} className="flex items-start gap-2"><span className="mt-0.5 text-[#39734e]">✓</span><span>{item}</span></li>)}
+            </ul>
+            <Link href="/dashboard" className="action-link mt-8 w-full">Create your workspace <span aria-hidden="true">→</span></Link>
+            <p className="mt-4 text-center text-[11px] leading-5 text-muted-foreground">Billing and paid plans are not available yet. Current usage limits are enforced in the product and may change before launch.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

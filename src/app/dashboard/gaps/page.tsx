@@ -1,5 +1,6 @@
 "use client";
-import { workspaceHeaders } from "@/lib/workspace-client";
+import { getStoredWorkspace, workspaceHeaders } from "@/lib/workspace-client";
+import { WorkspaceGate } from "@/components/workspace-gate";
 
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export default function GapsPage() {
   const [editing, setEditing] = useState<Record<string, DraftView>>({});
 
   useEffect(() => {
-    setWorkspaceId(localStorage.getItem("citable_workspace") || "");
+    setWorkspaceId(getStoredWorkspace()?.id || "");
   }, []);
 
   const fetchGaps = useCallback(async () => {
@@ -110,13 +111,7 @@ export default function GapsPage() {
     <div className="mx-auto max-w-5xl space-y-7">
       <div className="page-header mb-0"><div><p className="eyebrow mb-2">IMPROVE YOUR KNOWLEDGE</p><h1 className="page-title">Knowledge gaps</h1><p className="page-subtitle">Questions your documents could not answer confidently. Review a suggested answer before it becomes part of your library.</p></div></div>
 
-      {!workspaceId ? (
-        <Card><CardContent className="p-6 text-center">
-          <h2 className="mb-2 text-lg font-semibold">Set up a workspace first</h2>
-          <p className="mb-4 text-sm text-muted-foreground">Your unanswered questions will appear here.</p>
-          <a href="/dashboard" className="action-link">Go to dashboard →</a>
-        </CardContent></Card>
-      ) : (
+      {!workspaceId ? <WorkspaceGate description="Knowledge gaps are created when Citable cannot find enough evidence to answer a question. Create a workspace and start asking." /> : (
         <>
           {error && <Card><CardContent className="p-4"><p className="text-sm text-rose-600">{error}</p></CardContent></Card>}
           {loading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading gaps…</p> :

@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { workspaceHeaders } from "@/lib/workspace-client";
+import { getStoredWorkspace, workspaceHeaders } from "@/lib/workspace-client";
+import { WorkspaceGate } from "@/components/workspace-gate";
 
 type WidgetConfig = { widgetKey: string | null; allowedOrigins: string[] };
 
@@ -16,7 +17,7 @@ export default function WidgetSettingsPage() {
   const embedCode = useMemo(() => config.widgetKey ? `<script src="${typeof window !== "undefined" ? window.location.origin : "https://citable-eosin.vercel.app"}/widget.js" data-key="${config.widgetKey}" defer></script>` : "", [config.widgetKey]);
 
   useEffect(() => {
-    const id = localStorage.getItem("citable_workspace") || "";
+    const id = getStoredWorkspace()?.id || "";
     setWorkspaceId(id);
     if (!id) { setLoading(false); return; }
     fetch(`/api/widget/config?workspaceId=${encodeURIComponent(id)}`, { headers: workspaceHeaders() })
@@ -38,7 +39,7 @@ export default function WidgetSettingsPage() {
   }
 
   if (loading) return <div className="surface p-6 text-sm text-muted-foreground">Loading widget settings…</div>;
-  if (!workspaceId) return <div className="surface p-6"><h2 className="font-semibold">Create a workspace first</h2><p className="mt-2 text-sm text-muted-foreground">Connect a workspace before setting up your website chat.</p></div>;
+  if (!workspaceId) return <WorkspaceGate description="Create a workspace and add approved documentation before configuring the chat widget for your website." />;
 
   return <div className="mx-auto max-w-3xl space-y-6">
     <section><div className="eyebrow mb-2">Website integration</div><h1 className="text-3xl font-semibold tracking-[-.04em]">Add Citable to your website</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Let visitors ask questions using the documents in this workspace. The public widget can only answer questions; it cannot read or change your workspace settings.</p></section>

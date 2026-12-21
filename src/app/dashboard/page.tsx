@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { WorkspaceSetup } from "@/components/workspace-setup";
-import { workspaceHeaders } from "@/lib/workspace-client";
+import { getStoredWorkspace, workspaceHeaders } from "@/lib/workspace-client";
 
 type Summary = { sources: number; gaps: number; widgetReady: boolean };
 const actions = [
@@ -15,11 +15,14 @@ export default function DashboardHome() {
   const [workspaceId, setWorkspaceId] = useState("");
   const [summary, setSummary] = useState<Summary>({ sources: 0, gaps: 0, widgetReady: false });
   const [loading, setLoading] = useState(true);
-  useEffect(() => { setWorkspaceId(localStorage.getItem("citable_workspace") || ""); }, []);
+  const [summaryError, setSummaryError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+  useEffect(() => { setWorkspaceId(getStoredWorkspace()?.id || ""); }, []);
   useEffect(() => {
     if (!workspaceId) { setLoading(false); return; }
     let cancelled = false;
     setLoading(true);
+    setSummaryError("");
     const headers = workspaceHeaders();
     Promise.all([
       fetch(`/api/sources?workspaceId=${encodeURIComponent(workspaceId)}`, { headers }).then(r => r.ok ? r.json() : Promise.reject()),
@@ -27,9 +30,11 @@ export default function DashboardHome() {
       fetch(`/api/widget/config?workspaceId=${encodeURIComponent(workspaceId)}`, { headers }).then(r => r.ok ? r.json() : { widgetKey: null }),
     ]).then(([sources, gaps, widget]) => {
       if (!cancelled) setSummary({ sources: (sources.sources || []).length, gaps: (gaps.gaps || []).length, widgetReady: Boolean(widget.widgetKey) });
-    }).catch(() => undefined).finally(() => { if (!cancelled) setLoading(false); });
+    }).catch(() => {
+      if (!cancelled) setSummaryError("We could not load your workspace overview. Check that this browser still has the workspace access key, then refresh.");
+    }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [workspaceId]);
+  }, [workspaceId, refreshKey]);
 
   return <div className="space-y-9">
     <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -40,6 +45,7 @@ export default function DashboardHome() {
     <WorkspaceSetup onWorkspaceChange={(id) => { setWorkspaceId(id); if (!id) setSummary({ sources: 0, gaps: 0, widgetReady: false }); }} />
 
     {workspaceId && <>
+      {summaryError && <div role="alert" className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 sm:flex-row sm:items-center sm:justify-between dark:border-rose-900/40 dark:bg-rose-950/20 dark:text-rose-300"><span>{summaryError}</span><button onClick={() => setRefreshKey(value => value + 1)} className="font-semibold underline underline-offset-2">Retry</button></div>}
       <section className="relative isolate overflow-hidden rounded-[26px] bg-[#173c2c] px-6 py-7 text-white shadow-[0_18px_45px_rgba(23,60,44,.13)] sm:px-9 sm:py-9">
         <div className="dashboard-grid pointer-events-none absolute inset-0 opacity-[.13]" />
         <div className="pointer-events-none absolute -right-16 -top-36 h-[410px] w-[410px] rounded-full border border-white/15"/><div className="pointer-events-none absolute -right-2 -top-24 h-[290px] w-[290px] rounded-full border border-white/15"/><div className="pointer-events-none absolute right-[95px] top-[52px] h-3 w-3 rounded-full bg-[#d9f078] shadow-[0_0_28px_8px_rgba(217,240,120,.25)]"/>
