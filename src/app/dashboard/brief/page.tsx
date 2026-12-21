@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { getStoredWorkspace, workspaceHeaders } from "@/lib/workspace-client";
 import { WorkspaceGate } from "@/components/workspace-gate";
 
@@ -62,10 +63,13 @@ export default function BriefPage() {
                   <p className="text-sm text-muted-foreground text-center py-8">
                     Loading brief…
                   </p>
-                ) : !brief ? (
-                  <p className="text-sm text-muted-foreground text-center py-8">
-                    No data yet.
-                  </p>
+                ) : !brief || (brief.gapsOpened === 0 && brief.gapsClosed === 0 && brief.newDocs === 0 && brief.topQuestions.length === 0) ? (
+                  <div className="surface p-8 text-center sm:p-10">
+                    <span className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-[#edf4ef] text-lg text-[#286141] dark:bg-[#20392a] dark:text-[#c7e8d0]">↗</span>
+                    <h2 className="mt-4 text-base font-semibold">Your first brief is waiting for activity</h2>
+                    <p className="mx-auto mt-2 max-w-md text-xs leading-6 text-muted-foreground">Add your support documents and ask a few real questions. Citable will summarize the last seven days of activity here.</p>
+                    <div className="mt-5 flex flex-wrap justify-center gap-2"><Link href="/dashboard/sources" className="action-link">Add documents →</Link><Link href="/dashboard/chat" className="secondary-link">Ask Citable ↗</Link></div>
+                  </div>
                 ) : (
                   <>
                     <div className="grid gap-3 md:grid-cols-3">

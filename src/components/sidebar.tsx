@@ -14,7 +14,7 @@ const groups = [
   { label: "KNOWLEDGE SYSTEM", items: [
     { label: "Source library", href: "/dashboard/sources", icon: "▤" },
     { label: "Knowledge gaps", href: "/dashboard/gaps", icon: "◌" },
-    { label: "Weekly fieldnotes", href: "/dashboard/brief", icon: "▧" },
+    { label: "Weekly brief", href: "/dashboard/brief", icon: "▧" },
   ] },
   { label: "ON YOUR WEBSITE", items: [
     { label: "Chat experience", href: "/dashboard/widget", icon: "⌘" },

@@ -50,7 +50,7 @@ export default function WidgetSettingsPage() {
       {error && <p role="alert" className="text-xs text-rose-600">{error}</p>}{notice && <p role="status" className="text-xs text-emerald-700">{notice}</p>}
     </section>
     {config.widgetKey && <section className="surface space-y-4 p-5 md:p-6">
-      <div><h2 className="text-sm font-semibold">2. Add the chat to your website</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Paste this code just before the closing <code>&lt;/body&gt;</code> tag in your website. The key shown here is a public widget identifier, not your private workspace key.</p></div>
+      <div><h2 className="text-sm font-semibold">2. Add the chat to your website</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Paste this code just before the closing <code>&lt;/body&gt;</code> tag in your website. The key shown here is a public widget identifier, not your secret workspace access key.</p></div>
       <pre className="overflow-x-auto rounded-xl bg-[#17251f] p-4 text-xs leading-6 text-[#d7f2df]"><code>{embedCode}</code></pre>
       <Button variant="outline" onClick={() => { void navigator.clipboard.writeText(embedCode).then(() => setNotice("Embed code copied."), () => setError("Could not copy automatically. Select and copy the code above.")); }}>Copy embed code</Button>
       <p className="text-xs leading-5 text-muted-foreground">Questions from the website use the same 100-question daily workspace limit as dashboard chat. The allowed-origin check is browser protection, not user authentication; the widget intentionally exposes only public, source-backed answers.</p>
