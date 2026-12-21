@@ -39,9 +39,14 @@ describe("bounded request body readers", () => {
   });
 
   it("parses multipart data only after enforcing the byte cap", async () => {
-    const form = new FormData();
-    form.set("title", "Help guide");
-    const req = new Request("https://citable.test/api", { method: "POST", body: form });
-    await expect(readFormDataBody(req, 1000)).resolves.toBeInstanceOf(FormData);
+    const boundary = "citable-test-boundary";
+    const payload = `--${boundary}\r\nContent-Disposition: form-data; name="title"\r\n\r\nHelp guide\r\n--${boundary}--\r\n`;
+    const req = new Request("https://citable.test/api", {
+      method: "POST",
+      headers: { "content-type": `multipart/form-data; boundary=${boundary}`, "content-length": "1" },
+      body: payload,
+    });
+    const parsed = await readFormDataBody(req, 1000);
+    expect(parsed.get("title")).toBe("Help guide");
   });
 });
