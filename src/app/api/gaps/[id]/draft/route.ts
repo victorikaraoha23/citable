@@ -1,3 +1,4 @@
+import { readJsonBody, isRequestBodyTooLarge, isRequestBodyInvalid } from "@/lib/http/request-body";
 import { hasWorkspaceAccess } from "@/lib/security/workspace-access";
 import { NextResponse } from "next/server";
 import { and, desc, eq, gt, asc } from "drizzle-orm";
@@ -17,7 +18,7 @@ export async function POST(
 ): Promise<Response> {
   try {
     const { id } = await context.params;
-    const body = await req.json();
+    const body = await readJsonBody(req, 8_000);
     const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
     if (!workspaceId || !id) {
       return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required" } }, { status: 400 });
@@ -99,6 +100,8 @@ export async function POST(
       gap: { id: gapRow.id, status: "drafted" },
     });
   } catch (err) {
+    if (isRequestBodyTooLarge(err)) return NextResponse.json({ error: { code: "REQUEST_TOO_LARGE", message: "Request body is too large." } }, { status: 413 });
+    if (isRequestBodyInvalid(err)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Request body must be a valid JSON object." } }, { status: 400 });
     console.error("Gap draft generation failed:", err);
     return NextResponse.json({ error: { code: "DRAFT_FAILED", message: "Could not generate a draft. Please try again." } }, { status: 500 });
   }
