@@ -54,7 +54,7 @@ export default function SourcesPage() {
   }
 
   return <div className="space-y-6">
-    <div className="page-header mb-0"><div><p className="eyebrow mb-2">KNOWLEDGE LIBRARY</p><h1 className="page-title">Sources</h1><p className="page-subtitle">Add the documents Citable should use when answering questions. Keep your information in one place.</p></div><span className="rounded-md border border-border bg-card px-3 py-2 text-[11px] font-medium text-muted-foreground">{sources.length} {sources.length === 1 ? "source" : "sources"}</span></div>
+    <div className="page-header mb-0"><div><p className="eyebrow mb-2">KNOWLEDGE LIBRARY</p><h1 className="page-title">Sources</h1><p className="page-subtitle">Add the documents Citable should use when answering questions. Keep your information in one place.</p></div>{workspaceId && <span className="rounded-md border border-border bg-card px-3 py-2 text-[11px] font-medium text-muted-foreground">{sources.length} {sources.length === 1 ? "source" : "sources"}</span>}</div>
     {!workspaceId ? <WorkspaceGate description="Create a workspace to collect your help articles, policies, FAQs, and guides in one searchable library." /> : <>
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-[11px] text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/20 dark:text-rose-300">{error}</div>}
       {success && <div role="status" className="rounded-lg border border-[#d6e7da] bg-[#f1f8f2] px-4 py-3 text-[11px] text-[#286141] dark:border-[#31533d] dark:bg-[#1c3023] dark:text-[#c5e6ce]">{success}</div>}
