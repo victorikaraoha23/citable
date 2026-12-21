@@ -1,3 +1,4 @@
+import { readJsonBody, isRequestBodyTooLarge, isRequestBodyInvalid } from "@/lib/http/request-body";
 import { hasWorkspaceAccess } from "@/lib/security/workspace-access";
 import { askWorkspaceQuestion } from "@/lib/ask-workspace-question";
 import { NextResponse } from "next/server";
@@ -8,7 +9,7 @@ const MAX_QUESTION_LENGTH = 2000;
 
 export async function POST(req: Request): Promise<Response> {
   try {
-    const body = await req.json();
+    const body = await readJsonBody(req, 16_000);
     const questionText = typeof body.question === "string" ? body.question.trim() : "";
     const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
     if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required" } }, { status: 400 });
@@ -18,6 +19,8 @@ export async function POST(req: Request): Promise<Response> {
     if (result.status !== 200) return NextResponse.json({ error: result.error }, { status: result.status });
     return NextResponse.json({ answer: result.answer, citations: result.citations, confidence: result.confidence, covered: result.covered, gap: result.gap });
   } catch (err) {
+    if (isRequestBodyTooLarge(err)) return NextResponse.json({ error: { code: "REQUEST_TOO_LARGE", message: "Request body is too large." } }, { status: 413 });
+    if (isRequestBodyInvalid(err)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Request body must be a valid JSON object." } }, { status: 400 });
     console.error("Ask API failed:", err);
     return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "Something went wrong" } }, { status: 500 });
   }
