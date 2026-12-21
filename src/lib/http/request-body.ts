@@ -69,7 +69,12 @@ export async function readJsonBody(req: Request, maxBytes: number): Promise<Reco
 
 export async function readFormDataBody(req: Request, maxBytes: number): Promise<FormData> {
   const bytes = await readRequestBody(req, maxBytes);
-  const replay = new Request(req.url, { method: "POST", headers: req.headers, body: Buffer.from(bytes) });
+  const headers = new Headers(req.headers);
+  // The original length may be absent or intentionally inaccurate; the replay
+  // request is built from the exact bytes we just bounded.
+  headers.delete("content-length");
+  headers.delete("transfer-encoding");
+  const replay = new Request(req.url, { method: "POST", headers, body: Buffer.from(bytes) });
   try {
     return await replay.formData();
   } catch {
