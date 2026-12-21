@@ -1,3 +1,4 @@
+import { readJsonBody, isRequestBodyTooLarge, isRequestBodyInvalid } from "@/lib/http/request-body";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, workspace } from "@/lib/db";
@@ -44,9 +45,7 @@ export async function POST(req: Request, context: { params: Promise<{ key: strin
     if (!origin) return NextResponse.json({ error: { code: "ORIGIN_REQUIRED", message: "A website origin is required." } }, { status: 403 });
     const widget = await resolveWidget(key, origin);
     if (!widget) return NextResponse.json({ error: { code: "WIDGET_ORIGIN_DENIED", message: "This website is not allowed to use this chat widget." } }, { status: 403 });
-    const contentLength = Number(req.headers.get("content-length") || 0);
-    if (contentLength > 8_000) return NextResponse.json({ error: { code: "REQUEST_TOO_LARGE", message: "Question is too large." } }, { status: 413, headers: cors(origin) });
-    const body = await req.json();
+    const body = await readJsonBody(req, 8_000);
     const questionText = typeof body.question === "string" ? body.question.trim() : "";
     if (!questionText || questionText.length > MAX_QUESTION_LENGTH) {
       return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: `Question must be between 1 and ${MAX_QUESTION_LENGTH} characters.` } }, { status: 400, headers: cors(origin) });
@@ -60,6 +59,8 @@ export async function POST(req: Request, context: { params: Promise<{ key: strin
       covered: result.covered,
     }, { headers: cors(origin) });
   } catch (error) {
+    if (isRequestBodyTooLarge(error)) return NextResponse.json({ error: { code: "REQUEST_TOO_LARGE", message: "Question is too large." } }, { status: 413, headers: req.headers.get("origin") ? cors(req.headers.get("origin")!) : undefined });
+    if (isRequestBodyInvalid(error)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "A valid JSON object is required." } }, { status: 400, headers: req.headers.get("origin") ? cors(req.headers.get("origin")!) : undefined });
     console.error("Public widget ask failed:", error);
     const origin = req.headers.get("origin");
     return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "The chat service is temporarily unavailable." } }, { status: 500, headers: origin ? cors(origin) : undefined });

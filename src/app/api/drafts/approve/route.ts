@@ -1,3 +1,4 @@
+import { readJsonBody, isRequestBodyTooLarge, isRequestBodyInvalid } from "@/lib/http/request-body";
 import { hasWorkspaceAccess } from "@/lib/security/workspace-access";
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
@@ -21,7 +22,7 @@ function parseDraft(text: string): DraftPayload {
 
 export async function POST(req: Request): Promise<Response> {
   try {
-    const body = await req.json();
+    const body = await readJsonBody(req, 8_000);
     const draftId = typeof body.draftId === "string" ? body.draftId : "";
     const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
     if (!draftId || !workspaceId) {
@@ -66,6 +67,8 @@ export async function POST(req: Request): Promise<Response> {
       gap: { id: row.gapRow.id, status: "closed" },
     });
   } catch (err) {
+    if (isRequestBodyTooLarge(err)) return NextResponse.json({ error: { code: "REQUEST_TOO_LARGE", message: "Request body is too large." } }, { status: 413 });
+    if (isRequestBodyInvalid(err)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Request body must be a valid JSON object." } }, { status: 400 });
     console.error("Draft approval API failed:", err);
     return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "Could not approve draft. No partial knowledge-base entry was created." } }, { status: 500 });
   }

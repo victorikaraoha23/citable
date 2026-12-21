@@ -1,3 +1,4 @@
+import { readJsonBody, isRequestBodyTooLarge, isRequestBodyInvalid } from "@/lib/http/request-body";
 import { hasWorkspaceAccess } from "@/lib/security/workspace-access";
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
   try {
     const { id } = await context.params;
-    const body = await req.json();
+    const body = await readJsonBody(req, 20_000);
     const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const content = typeof body.body === "string" ? body.body.trim() : "";
@@ -31,6 +32,8 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     await db.update(draft).set({ text }).where(eq(draft.id, id));
     return NextResponse.json({ draft: { id: id, title, body: content, notes } });
   } catch (err) {
+    if (isRequestBodyTooLarge(err)) return NextResponse.json({ error: { code: "REQUEST_TOO_LARGE", message: "Request body is too large." } }, { status: 413 });
+    if (isRequestBodyInvalid(err)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Request body must be a valid JSON object." } }, { status: 400 });
     console.error("Draft update failed:", err);
     return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "Could not save draft changes" } }, { status: 500 });
   }
