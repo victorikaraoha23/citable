@@ -121,7 +121,7 @@ export function WorkspaceSetup({ onWorkspaceChange }: { onWorkspaceChange?: Disp
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#eaf2ec] text-sm font-bold text-[#286141] dark:bg-[#20392a] dark:text-[#c7e8d0]">✓</span>
           <div className="min-w-0"><p className="text-sm font-semibold">{workspaceName}</p><p className="mt-1 text-xs text-muted-foreground">Connected in this browser · access key protected</p></div>
         </div>
-        <Button variant="outline" size="sm" className="rounded-lg" onClick={forgetThisBrowser}>Forget this browser</Button>
+        <Button variant="outline" size="sm" className="rounded-lg" onClick={forgetThisBrowser}>Disconnect workspace</Button>
       </div>
       <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0"><p className="eyebrow">WORKSPACE ID</p><code className="mt-1 block break-all text-[11px] text-muted-foreground">{workspaceId}</code></div>

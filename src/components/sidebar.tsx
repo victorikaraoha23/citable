@@ -5,6 +5,7 @@ import { useThemeContext } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/brand";
+import { WorkspaceDisconnectButton } from "@/components/workspace-disconnect-button";
 
 const groups = [
   { label: "YOUR WORKSPACE", items: [
@@ -18,6 +19,9 @@ const groups = [
   ] },
   { label: "ON YOUR WEBSITE", items: [
     { label: "Chat experience", href: "/dashboard/widget", icon: "⌘" },
+  ] },
+  { label: "WORKSPACE", items: [
+    { label: "Workspace settings", href: "/dashboard/settings", icon: "⚙" },
   ] },
 ];
 
@@ -58,6 +62,7 @@ export function Sidebar() {
       <p className="mt-3 font-serif text-[19px] italic leading-tight">Good answers show their work.</p>
       <p className="mt-2 text-[9px] leading-4 text-[#c6d8ca]">Every response should lead back to evidence. Every gap is a chance to improve.</p>
     </div>
+    <WorkspaceDisconnectButton />
     <button onClick={() => toggle(isDark ? "light" : "dark")} className="mt-4 flex h-10 w-full items-center gap-3 rounded-xl px-3 text-[11px] font-semibold text-[#68756c] transition hover:bg-[#f0f3ef] dark:text-[#aab6ad] dark:hover:bg-white/[.06]"><span className="text-base">{isDark ? "☼" : "◐"}</span>{isDark ? "Switch to light" : "Switch to dark"}<span className="ml-auto text-[9px] text-[#9aa39b]">APPEARANCE</span></button>
   </aside>;
 }

@@ -4,8 +4,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useThemeContext } from "@/components/theme-provider";
 import { Brand } from "@/components/brand";
-const titles: Record<string, string> = { "/dashboard": "Overview", "/dashboard/chat": "Ask Citable", "/dashboard/sources": "Source library", "/dashboard/gaps": "Knowledge gaps", "/dashboard/brief": "Weekly brief", "/dashboard/widget": "Chat experience" };
-const links = [["Home", "/dashboard"], ["Ask", "/dashboard/chat"], ["Sources", "/dashboard/sources"], ["Gaps", "/dashboard/gaps"], ["Brief", "/dashboard/brief"], ["Website", "/dashboard/widget"]];
+import { WorkspaceDisconnectButton } from "@/components/workspace-disconnect-button";
+const titles: Record<string, string> = { "/dashboard": "Overview", "/dashboard/chat": "Ask Citable", "/dashboard/sources": "Source library", "/dashboard/gaps": "Knowledge gaps", "/dashboard/brief": "Weekly brief", "/dashboard/widget": "Chat experience", "/dashboard/settings": "Workspace settings" };
+const links = [["Home", "/dashboard"], ["Ask", "/dashboard/chat"], ["Sources", "/dashboard/sources"], ["Gaps", "/dashboard/gaps"], ["Brief", "/dashboard/brief"], ["Website", "/dashboard/widget"], ["Settings", "/dashboard/settings"]];
 export function TopNav({ title }: { title: string }) {
   const pathname = usePathname();
   const { theme, toggle } = useThemeContext();
@@ -22,5 +23,6 @@ export function TopNav({ title }: { title: string }) {
       <div className="flex items-center gap-2 sm:gap-4"><span className="hidden rounded-full border border-[#e4e9df] px-3 py-1.5 text-[9px] font-semibold text-[#7c887e] lg:inline-flex dark:border-white/10 dark:text-[#aab6ad]">{workspaceActive ? "WORKSPACE KEY ACTIVE" : "SETUP REQUIRED"}</span><button aria-label="Toggle appearance" onClick={() => toggle(theme === "dark" ? "light" : "dark")} className="grid h-9 w-9 place-items-center rounded-xl text-[#68746c] transition hover:bg-[#edf1eb] dark:text-[#b3c0b6] dark:hover:bg-white/[.06] md:hidden">{theme === "dark" ? "☼" : "◐"}</button><Link href="/" className="hidden text-[10px] font-semibold text-[#68756c] transition hover:text-[#1f5b39] sm:inline-flex">View site ↗</Link></div>
     </div>
     <nav aria-label="Mobile workspace navigation" className="flex gap-1 overflow-x-auto border-t border-[#e9ece5] px-3 py-2 md:hidden dark:border-white/5">{links.map(([label, href]) => <Link key={href} href={href} className={`shrink-0 rounded-full px-3.5 py-2 text-[10px] font-semibold transition ${pathname === href ? "bg-[#173c2c] text-white" : "text-[#778179] hover:bg-[#edf1eb]"}`}>{label}</Link>)}</nav>
+    <div className="flex justify-end border-t border-[#e9ece5] px-3 py-2 md:hidden dark:border-white/5"><WorkspaceDisconnectButton compact /></div>
   </header>;
 }
