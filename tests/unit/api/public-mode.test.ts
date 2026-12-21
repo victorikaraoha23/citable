@@ -42,9 +42,10 @@ describe("workspace API validation before authentication", () => {
   });
 
   it("does not accept a legacy workspace bearer key as account authentication", async () => {
-    const response = await ask(jsonRequest({
-      workspaceId: "123e4567-e89b-42d3-a456-426614174000",
-      question: "How do I start?",
+    const response = await ask(new Request("http://localhost/api/ask", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-workspace-key": "x".repeat(43) },
+      body: JSON.stringify({ workspaceId: "123e4567-e89b-42d3-a456-426614174000", question: "How do I start?" }),
     }));
     expect(response.status).toBe(403);
   });
