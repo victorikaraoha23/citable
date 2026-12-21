@@ -2,8 +2,8 @@ import { Sidebar } from "@/components/sidebar";
 import { TopNav } from "@/components/top-nav";
 export interface DashboardLayoutProps { children: React.ReactNode; title?: string }
 export default function DashboardLayout({ children, title = "Overview" }: DashboardLayoutProps) {
-  return <div className="flex min-h-screen bg-[#f7f8f9] text-[#202722] dark:bg-[#0d1310] dark:text-[#f0f4f1]">
+  return <div className="min-h-screen bg-[#fbfaf6] text-[#17231b] dark:bg-[#0e1712] dark:text-[#f0f4f1]">
     <Sidebar />
-    <div className="flex min-w-0 flex-1 flex-col"><TopNav title={title} /><main className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-9 lg:py-9"><div className="mx-auto w-full max-w-[1240px]">{children}</div></main></div>
+    <div className="min-h-screen min-w-0 md:pl-[264px]"><TopNav title={title} /><main className="relative min-h-[calc(100vh-68px)] overflow-hidden px-4 py-7 sm:px-7 sm:py-9 lg:px-10 lg:py-11"><div className="pointer-events-none absolute -right-44 -top-48 h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(207,229,211,.48)_0%,rgba(251,250,246,0)_68%)] dark:opacity-[.08]"/><div className="relative mx-auto w-full max-w-[1320px]">{children}</div></main></div>
   </div>;
 }
