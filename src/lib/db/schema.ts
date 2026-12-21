@@ -4,6 +4,8 @@ export const workspace = pgTable("workspace", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   accessKeyHash: text("access_key_hash"),
+  widgetKey: text("widget_key").unique(),
+  widgetAllowedOrigins: jsonb("widget_allowed_origins").$type<string[]>().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
