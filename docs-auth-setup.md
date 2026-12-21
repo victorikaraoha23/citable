@@ -30,3 +30,6 @@ Enable self-service sign-up and email verification in the AuthKit authentication
 Migration `drizzle/0003_workos_user_ownership.sql` adds nullable `workspace.user_id`. Existing workspaces remain inaccessible to new accounts until the signed-in user proves possession of the original workspace access key through **Claim existing workspace**. The first successful claim assigns the WorkOS user ID. Subsequent claims by that same user are idempotent; another account cannot claim an already-owned workspace.
 
 Apply the migration before deploying the auth-enabled app. Do not drop the legacy `access_key_hash` column until every existing workspace has either been claimed or intentionally retired.
+
+
+Workspaces created before workspace access-key hashes existed cannot be self-claimed through this flow because there is no secret proof of ownership. Do not weaken the claim check or allow a workspace-ID-only claim. Those rare records require a verified, controlled ownership assignment or recreation.
