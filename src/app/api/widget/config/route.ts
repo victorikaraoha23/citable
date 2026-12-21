@@ -23,8 +23,6 @@ export async function GET(req: Request): Promise<Response> {
     if (!record) return NextResponse.json({ error: { code: "NOT_FOUND", message: "Workspace not found." } }, { status: 404 });
     return NextResponse.json({ widgetKey: record.widgetKey, allowedOrigins: record.allowedOrigins || [] });
   } catch (error) {
-    if (isRequestBodyTooLarge(error)) return NextResponse.json({ error: { code: "REQUEST_TOO_LARGE", message: "Request body is too large." } }, { status: 413 });
-    if (isRequestBodyInvalid(error)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Request body must be a valid JSON object." } }, { status: 400 });
     console.error("Widget config read failed:", error);
     return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "Could not load widget settings." } }, { status: 500 });
   }
@@ -49,6 +47,8 @@ export async function POST(req: Request): Promise<Response> {
     await getDb().update(workspace).set({ widgetKey, widgetAllowedOrigins: origins as string[] }).where(eq(workspace.id, workspaceId));
     return NextResponse.json({ widgetKey, allowedOrigins: origins });
   } catch (error) {
+    if (isRequestBodyTooLarge(error)) return NextResponse.json({ error: { code: "REQUEST_TOO_LARGE", message: "Request body is too large." } }, { status: 413 });
+    if (isRequestBodyInvalid(error)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Request body must be a valid JSON object." } }, { status: 400 });
     console.error("Widget config save failed:", error);
     return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "Could not save widget settings." } }, { status: 500 });
   }
