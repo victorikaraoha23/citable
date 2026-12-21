@@ -1,3 +1,4 @@
+import { readJsonBody, isRequestBodyTooLarge, isRequestBodyInvalid } from "@/lib/http/request-body";
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
@@ -22,6 +23,8 @@ export async function GET(req: Request): Promise<Response> {
     if (!record) return NextResponse.json({ error: { code: "NOT_FOUND", message: "Workspace not found." } }, { status: 404 });
     return NextResponse.json({ widgetKey: record.widgetKey, allowedOrigins: record.allowedOrigins || [] });
   } catch (error) {
+    if (isRequestBodyTooLarge(error)) return NextResponse.json({ error: { code: "REQUEST_TOO_LARGE", message: "Request body is too large." } }, { status: 413 });
+    if (isRequestBodyInvalid(error)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Request body must be a valid JSON object." } }, { status: 400 });
     console.error("Widget config read failed:", error);
     return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "Could not load widget settings." } }, { status: 500 });
   }
@@ -29,7 +32,7 @@ export async function GET(req: Request): Promise<Response> {
 
 export async function POST(req: Request): Promise<Response> {
   try {
-    const body = await req.json();
+    const body = await readJsonBody(req, 16_000);
     const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
     if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required." } }, { status: 400 });
     if (!(await authorized(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
