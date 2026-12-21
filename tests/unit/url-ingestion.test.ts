@@ -16,7 +16,7 @@ describe("URL import network safeguards", () => {
   });
 
   it("blocks non-global IPv6 ranges", () => {
-    for (const address of ["::1", "fe80::1", "fc00::1", "ff02::1", "2001:db8::1", "2001:20::1", "2002:0808:0808::1", "3fff::1"]) {
+    for (const address of ["::1", "fe80::1", "fc00::1", "ff02::1", "2001:db8::1", "2001:20::1", "2001:3::1", "2001:100::1", "2001:1f0::1", "2002:0808:0808::1", "3fff::1", "3fff:0fff::1"]) {
       expect(isPublicIp(address)).toBe(false);
     }
   });

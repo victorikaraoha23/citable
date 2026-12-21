@@ -33,11 +33,20 @@ export function isPublicIp(address: string): boolean {
   }
   if (family === 6) {
     const normalized = address.toLowerCase().split("%")[0];
-    // Only global-unicast IPv6 is accepted. This excludes loopback, link-local,
-    // unique-local, IPv4-mapped, multicast, and the documentation prefix.
-    return normalized.startsWith("2") || normalized.startsWith("3")
-      ? !normalized.startsWith("2001:db8:") && !normalized.startsWith("2001:10:") && !normalized.startsWith("2001:20:") && !normalized.startsWith("2001:0:") && !normalized.startsWith("2001:2:") && !normalized.startsWith("2002:") && !normalized.startsWith("3fff:")
-      : false;
+    // Only global-unicast IPv6 is accepted. The 2001::/23 block is reserved
+    // for protocol assignments (including several transition/benchmarking
+    // ranges), not ordinary public website hosts. Reject it as a whole rather
+    // than maintaining a fragile list of individual sub-prefixes.
+    const groups = normalized.split("::");
+    const firstGroup = Number.parseInt(groups[0]?.split(":")[0] || "0", 16);
+    const secondGroupText = groups[0]?.split(":")[1] || groups[1]?.split(":")[0] || "0";
+    const secondGroup = Number.parseInt(secondGroupText, 16);
+    const isProtocolAssignment = firstGroup === 0x2001 && secondGroup <= 0x01ff;
+    const isDocumentation = firstGroup === 0x2001 && secondGroup === 0x0db8;
+    const is6to4 = firstGroup === 0x2002;
+    const isDocumentationV2 = firstGroup === 0x3fff && secondGroup <= 0x0fff;
+    return (normalized.startsWith("2") || normalized.startsWith("3"))
+      && !isProtocolAssignment && !isDocumentation && !is6to4 && !isDocumentationV2;
   }
   return false;
 }
