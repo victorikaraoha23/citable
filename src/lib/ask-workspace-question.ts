@@ -83,7 +83,8 @@ export async function askWorkspaceQuestion(workspaceId: string, questionText: st
   // at an arbitrary first page or loaded as one unbounded array.
   let lastId: string | undefined;
   let best: Array<StoredChunk & { score: number }> = [];
-  while (true) {
+  let hasMore = true;
+  while (hasMore) {
     const rows = await getDb()
       .select({
         id: chunkTable.id,
@@ -121,7 +122,7 @@ export async function askWorkspaceQuestion(workspaceId: string, questionText: st
     }
     best.sort((a, b) => b.score - a.score);
     if (best.length > TOP_K) best.length = TOP_K;
-    if (rows.length < CHUNK_BATCH_SIZE) break;
+    if (rows.length < CHUNK_BATCH_SIZE) hasMore = false;
   }
 
   const scored = best;
