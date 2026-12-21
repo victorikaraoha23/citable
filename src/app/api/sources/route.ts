@@ -1,3 +1,4 @@
+import { readJsonBody, readFormDataBody, isRequestBodyTooLarge, isRequestBodyInvalid } from "@/lib/http/request-body";
 import { hasWorkspaceAccess } from "@/lib/security/workspace-access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,11 +31,6 @@ export async function GET(req: Request): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   let newSourceId: string | undefined;
   try {
-    const contentLength = Number(req.headers.get("content-length") || 0);
-    if (contentLength > MAX_PDF_BYTES + 128_000) {
-      return NextResponse.json({ error: { code: "FILE_TOO_LARGE", message: "Uploads must be 4 MB or smaller." } }, { status: 413 });
-    }
-
     const contentType = req.headers.get("content-type") || "";
     let workspaceId = "";
     let title = "";
@@ -42,7 +38,7 @@ export async function POST(req: Request): Promise<Response> {
     let rawText = "";
 
     if (contentType.includes("multipart/form-data")) {
-      const form = await req.formData();
+      const form = await readFormDataBody(req, MAX_PDF_BYTES + 128_000);
       workspaceId = String(form.get("workspaceId") || "");
       if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required." } }, { status: 400 });
       if (!(await hasWorkspaceAccess(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
@@ -59,8 +55,7 @@ export async function POST(req: Request): Promise<Response> {
       title = title || file.name.replace(/\.pdf$/i, "");
       rawText = await extractSourceText(kind, Buffer.from(await file.arrayBuffer()));
     } else {
-      if (contentLength > MAX_TEXT_BYTES + 16_000) return NextResponse.json({ error: { code: "FILE_TOO_LARGE", message: "Text sources must be 2 MB or smaller." } }, { status: 413 });
-      const body = await req.json();
+      const body = await readJsonBody(req, MAX_TEXT_BYTES + 16_000);
       workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
       if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required." } }, { status: 400 });
       if (!(await hasWorkspaceAccess(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
@@ -103,6 +98,8 @@ export async function POST(req: Request): Promise<Response> {
     await db.update(source).set({ status: "ready" }).where(eq(source.id, newSource.id));
     return NextResponse.json({ source: { id: newSource.id, title, kind, status: "ready" }, chunks: newChunks });
   } catch (err) {
+    if (isRequestBodyTooLarge(err)) return NextResponse.json({ error: { code: "FILE_TOO_LARGE", message: "Uploads must be within the endpoint size limit." } }, { status: 413 });
+    if (isRequestBodyInvalid(err)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Request body must be valid JSON or multipart form data." } }, { status: 400 });
     if (newSourceId) {
       const db = getDb();
       await db.delete(chunk).where(eq(chunk.sourceId, newSourceId));
