@@ -97,7 +97,7 @@ export async function askWorkspaceQuestion(workspaceId: string, questionText: st
       .innerJoin(sourceTable, eq(sourceTable.id, chunkTable.sourceId))
       .where(lastId
         ? and(eq(sourceTable.workspaceId, workspaceId), eq(sourceTable.status, "ready"), gt(chunkTable.id, lastId))
-        : and(eq(sourceTable.workspaceId, workspaceId), eq(sourceTable.status, "ready"))
+        : and(eq(sourceTable.workspaceId, workspaceId), eq(sourceTable.status, "ready")))
       .orderBy(asc(chunkTable.id))
       .limit(CHUNK_BATCH_SIZE);
 
