@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
 
 export const metadata: Metadata = {
-  title: "Citable — Support chatbots with citations",
+  title: "Citable — Support answers backed by your knowledge",
   description:
-    "Upload your docs, get a chat widget that cites its sources, and close every gap.",
+    "Turn company documents into support answers with citations. Find unanswered questions and improve your knowledge base.",
 };
 
 export default function RootLayout({

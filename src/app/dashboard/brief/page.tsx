@@ -2,8 +2,6 @@
 import { workspaceHeaders } from "@/lib/workspace-client";
 
 import { useState, useEffect } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface Brief {
@@ -46,21 +44,7 @@ export default function BriefPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-7">
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <h1 className="page-title">Weekly Brief</h1>
-                <p className="text-sm text-muted-foreground">
-                  Gaps found, closed, and docs added.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge
-                  variant={workspaceId ? "secondary" : "destructive"}
-                >
-                  {workspaceId ? "Workspace ready" : "No workspace"}
-                </Badge>
-              </div>
-            </div>
+            <div className="page-header mb-0"><div><p className="eyebrow mb-2">WHAT CHANGED</p><h1 className="page-title">Weekly brief</h1><p className="page-subtitle">A clear summary of the questions people asked and how your knowledge base improved.</p></div></div>
 
             {!workspaceId ? (
               <Card>
@@ -72,7 +56,7 @@ export default function BriefPage() {
                     Create a workspace from the dashboard to see your weekly brief.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
-                    <Button asChild><a href="/dashboard">Set up workspace</a></Button>
+                    <a href="/dashboard" className="action-link">Set up workspace →</a>
                   </div>
                 </CardContent>
               </Card>
@@ -95,7 +79,7 @@ export default function BriefPage() {
                   </p>
                 ) : (
                   <>
-                    <div className="grid md:grid-cols-3 gap-6 mb-8">
+                    <div className="grid gap-3 md:grid-cols-3">
                       <Card className="p-5">
                         <div className="flex items-center justify-between">
                           <div>
@@ -132,7 +116,7 @@ export default function BriefPage() {
                     </div>
 
                     {brief.topQuestions.length > 0 && (
-                      <Card>
+                      <Card className="overflow-hidden">
                         <CardContent className="p-5">
                           <h3 className="text-sm font-semibold text-foreground mb-3">Top questions this week</h3>
                           <ul className="space-y-2">
