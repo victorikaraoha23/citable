@@ -39,12 +39,12 @@ describe("temporary unauthenticated API mode", () => {
   });
 
   it("rejects public widget questions without a browser origin", async () => {
-    const response = await publicWidgetAsk(jsonRequest({ question: "Where is the help page?" }), { params: { key: "abcdefghijklmnopqrstuvwx" } });
+    const response = await publicWidgetAsk(jsonRequest({ question: "Where is the help page?" }), { params: Promise.resolve({ key: "abcdefghijklmnopqrstuvwx" }) });
     expect(response.status).toBe(403);
   });
 
   it("rejects widget preflight requests without an allowed origin", async () => {
-    const response = await publicWidgetOptions(new Request("http://localhost/api/widget/key/ask", { method: "OPTIONS" }), { params: { key: "abcdefghijklmnopqrstuvwx" } });
+    const response = await publicWidgetOptions(new Request("http://localhost/api/widget/key/ask", { method: "OPTIONS" }), { params: Promise.resolve({ key: "abcdefghijklmnopqrstuvwx" }) });
     expect(response.status).toBe(403);
   });
 });
