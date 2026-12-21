@@ -85,25 +85,36 @@ export async function POST(req: Request): Promise<Response> {
 
     const chunks = chunkText(rawText, 400, 50);
     if (!chunks.length) throw new Error("Source contains no extractable text.");
-    const newChunks = [];
+    let chunkCount = 0;
     for (const item of chunks) {
       const embedding = await embedText(item.text);
       if (!Array.isArray(embedding) || !embedding.length || !embedding.every(Number.isFinite)) throw new Error("Embedding provider returned an invalid vector.");
-      const [created] = await db.insert(chunk).values({
+      await db.insert(chunk).values({
         sourceId: newSource.id, ordinal: item.ordinal, text: item.text,
         embedding: JSON.stringify(embedding), anchor: `source-${newSource.id}#chunk-${item.ordinal}`,
-      }).returning();
-      newChunks.push({ ...created, embedding });
+      });
+      chunkCount += 1;
     }
     await db.update(source).set({ status: "ready" }).where(eq(source.id, newSource.id));
-    return NextResponse.json({ source: { id: newSource.id, title, kind, status: "ready" }, chunks: newChunks });
+    return NextResponse.json({ source: { id: newSource.id, title, kind, status: "ready" }, chunkCount });
   } catch (err) {
     if (isRequestBodyTooLarge(err)) return NextResponse.json({ error: { code: "FILE_TOO_LARGE", message: "Uploads must be within the endpoint size limit." } }, { status: 413 });
     if (isRequestBodyInvalid(err)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Request body must be valid JSON or multipart form data." } }, { status: 400 });
     if (newSourceId) {
       const db = getDb();
-      await db.delete(chunk).where(eq(chunk.sourceId, newSourceId));
-      await db.update(source).set({ status: "failed" }).where(eq(source.id, newSourceId));
+      // Hide the source from retrieval before attempting cleanup. If chunk
+      // deletion fails, the failed source status still prevents partial
+      // embeddings from being returned to customers or used in answers.
+      try {
+        await db.update(source).set({ status: "failed" }).where(eq(source.id, newSourceId));
+      } catch (cleanupError) {
+        console.error("Could not mark failed source import:", cleanupError);
+      }
+      try {
+        await db.delete(chunk).where(eq(chunk.sourceId, newSourceId));
+      } catch (cleanupError) {
+        console.error("Could not remove partial source chunks:", cleanupError);
+      }
     }
     const message = err instanceof Error ? err.message : "Unable to import this source.";
     const status = newSourceId ? 500 : /too large|4 MB|2 MB/.test(message) ? 413 : 400;
