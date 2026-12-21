@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, workspace } from "@/lib/db";
-import { hasWorkspaceAccess } from "@/lib/security/workspace-access";
+import { hasWorkspaceAccess } from "@/lib/security/auth";
 import { normalizeOrigin } from "@/lib/widget/origins";
 
 export const runtime = "nodejs";

@@ -15,7 +15,7 @@ export function WorkspaceGate({
       <h2 className="mt-2 text-xl font-semibold tracking-[-.04em] text-foreground">{title}</h2>
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">{description}</p>
       <Link href="/dashboard" className="action-link mt-6">Create your workspace <span aria-hidden="true">→</span></Link>
-      <p className="mt-4 text-[11px] leading-5 text-muted-foreground">No account sign-in is available yet. Your workspace access key is stored in this browser.</p>
+      <p className="mt-4 text-[11px] leading-5 text-muted-foreground">Your account session protects this workspace. Create or select one from the overview.</p>
     </section>
   );
 }

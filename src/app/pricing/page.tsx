@@ -7,7 +7,7 @@ export default function PricingPage() {
       <div className="mx-auto max-w-5xl">
         <div className="flex items-center justify-between">
           <Brand href="/" iconSize={34} />
-          <Link href="/" className="text-xs font-semibold text-[#286141] transition hover:text-[#173c2c] dark:text-[#b9dfc5]">← Back to Citable</Link>
+          <div className="flex items-center gap-4"><Link href="/sign-in" className="text-xs font-semibold text-[#286141] dark:text-[#b9dfc5]">Sign in</Link><Link href="/" className="text-xs font-semibold text-[#286141] transition hover:text-[#173c2c] dark:text-[#b9dfc5]">← Back to Citable</Link></div>
         </div>
         <section className="mx-auto mt-20 max-w-2xl text-center sm:mt-28">
           <p className="eyebrow">EARLY ACCESS</p>
@@ -23,7 +23,7 @@ export default function PricingPage() {
           <div className="p-6 sm:p-9">
             <ul className="grid gap-3 text-sm text-foreground sm:grid-cols-2">
               {[
-                "Create a key-protected workspace",
+                "Create an account and private workspace",
                 "Import website pages and PDFs",
                 "Add Markdown and text documents",
                 "Ask questions with source citations",
@@ -32,7 +32,7 @@ export default function PricingPage() {
                 "Track activity in weekly briefs",
               ].map(item => <li key={item} className="flex items-start gap-2"><span className="mt-0.5 text-[#39734e]">✓</span><span>{item}</span></li>)}
             </ul>
-            <Link href="/dashboard" className="action-link mt-8 w-full">Create your workspace <span aria-hidden="true">→</span></Link>
+            <Link href="/sign-up" className="action-link mt-8 w-full">Create your workspace <span aria-hidden="true">→</span></Link>
             <p className="mt-4 text-center text-[11px] leading-5 text-muted-foreground">Billing and paid plans are not available yet. Current usage limits are enforced in the product and may change before launch.</p>
           </div>
         </section>

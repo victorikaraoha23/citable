@@ -1,5 +1,5 @@
 import { readJsonBody, readFormDataBody, isRequestBodyTooLarge, isRequestBodyInvalid } from "@/lib/http/request-body";
-import { hasWorkspaceAccess } from "@/lib/security/workspace-access";
+import { hasWorkspaceAccess } from "@/lib/security/auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

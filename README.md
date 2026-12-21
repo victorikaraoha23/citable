@@ -19,7 +19,7 @@ Most chatbots answer badly and silently. Citable tells you exactly what it doesn
 
 ```
 Web app (Next.js 14 App Router)
-  ├── Workspace setup (one-time browser-held workspace access key)
+  ├── Workspace setup (account-owned workspace)
   ├── Source library (add Markdown / PDF / public webpage URL / draft text)
   ├── Chat panel (ask a question, see answer + citations)
   ├── Gaps feed + draft editor
@@ -52,7 +52,7 @@ Core pipeline
 - **Framework:** Next.js 14 (App Router), React 18
 - **Styling:** Tailwind CSS
 - **Database:** PostgreSQL (Neon serverless compatible) via Drizzle ORM
-- **Access control:** Per-workspace 256-bit bearer keys; account login and multi-user identity are not implemented.
+- **Access control:** WorkOS AuthKit sessions authenticate users; each workspace is authorized against its owning WorkOS user ID. Existing workspaces can be claimed by proving possession of the legacy workspace key.
 - **LLM/Embeddings:** OpenRouter (google/gemini-2.0-flash-001, text-embedding-3-small)
 - **Testing:** Vitest
 - **Linting:** ESLint + TypeScript strict
@@ -95,7 +95,7 @@ npm run db:generate
 npm run db:push
 ```
 
-For an existing database, apply the numbered SQL migrations in order using your PostgreSQL migration runner before deploying. The current schema includes workspace access keys and website widget settings. Existing workspaces have no access key and must be recreated from the dashboard; their existing records are not deleted. New workspace keys are returned once and stored in that browser's local storage.
+For an existing database, apply the numbered SQL migrations in order using your PostgreSQL migration runner before deploying. Migration `0003_workos_user_ownership.sql` adds account ownership. Existing workspaces remain intact and unclaimed until the signed-in owner enters the original workspace ID and access key in the claim flow. New workspaces are created directly under the signed-in WorkOS user. See `docs-auth-setup.md` for AuthKit configuration.
 
 ### 4. Run locally
 
@@ -143,7 +143,7 @@ You must provision a Neon Postgres database and set `DATABASE_URL` and `OPENROUT
 - No vector database — retrieval uses brute-force cosine similarity over all chunks (limited to 5,000 chunks per query). Suitable for small-to-medium knowledge bases.
 - PDF uploads are limited to 4 MB and 100 pages; parsing extracts selectable text only (no OCR, images, or reliable table extraction).
 - URL import fetches one public HTTP/HTTPS page at a time; it does not crawl a whole site, follow private-network addresses, or import unsupported binary content.
-- No account system or multi-user roles. Each workspace uses a random browser-held access key; losing the browser's local storage means losing access to that workspace.
+- Workspace membership and team roles are not implemented yet. Workspaces currently have one WorkOS account owner; the public website widget remains intentionally unauthenticated and relies on its public widget key plus origin allowlist.
 - No Stripe billing integration — pricing page is configured but payment processing is not implemented.
 - UI component tests require jsdom setup (not yet configured).
 - No e2e tests configured.

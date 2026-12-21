@@ -15,28 +15,27 @@ function mockStorage(values: Record<string, string>) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("workspace browser storage", () => {
-  it("returns a connected workspace only when both id and key exist", () => {
-    mockStorage({ citable_workspace: "workspace-1", citable_workspace_key: "secret", citable_workspace_name: "Acme" });
+  it("returns an account-owned workspace and removes the legacy browser key", () => {
+    const store = mockStorage({ citable_workspace: "workspace-1", citable_workspace_key: "legacy-secret", citable_workspace_name: "Acme" });
     expect(getStoredWorkspace()).toEqual({ id: "workspace-1", name: "Acme" });
-    expect(workspaceHeaders()).toEqual({ "x-workspace-key": "secret" });
-  });
-
-  it("clears a stale workspace id when its access key is missing", () => {
-    const store = mockStorage({ citable_workspace: "workspace-1", citable_workspace_name: "Acme" });
-    expect(getStoredWorkspace()).toBeNull();
-    expect(store.has("citable_workspace")).toBe(false);
-    expect(store.has("citable_workspace_name")).toBe(false);
+    expect(store.has("citable_workspace_key")).toBe(false);
     expect(workspaceHeaders()).toEqual({});
   });
 
-  it("clears a stale key when the workspace id is missing", () => {
-    const store = mockStorage({ citable_workspace_key: "secret" });
+  it("keeps the selected workspace when no legacy key exists", () => {
+    mockStorage({ citable_workspace: "workspace-1", citable_workspace_name: "Acme" });
+    expect(getStoredWorkspace()).toEqual({ id: "workspace-1", name: "Acme" });
+    expect(workspaceHeaders()).toEqual({});
+  });
+
+  it("clears a legacy key even when no workspace is selected", () => {
+    const store = mockStorage({ citable_workspace_key: "legacy-secret" });
     expect(getStoredWorkspace()).toBeNull();
     expect(store.has("citable_workspace_key")).toBe(false);
   });
 
   it("uses a safe fallback name for older browser sessions", () => {
-    mockStorage({ citable_workspace: "workspace-1", citable_workspace_key: "secret" });
+    mockStorage({ citable_workspace: "workspace-1" });
     expect(getStoredWorkspace()).toEqual({ id: "workspace-1", name: "Your workspace" });
   });
 });

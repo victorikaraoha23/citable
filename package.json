@@ -13,6 +13,8 @@
     "db:push": "drizzle-kit push"
   },
   "dependencies": {
+    "@workos-inc/authkit-nextjs": "^4.7.0",
+    "@workos-inc/node": "^12.6.0",
     "cheerio": "^1.2.0",
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.3",
@@ -40,6 +42,10 @@
   },
   "overrides": {
     "css-what": "^8.1.0",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "parse5": "8.1.1"
+  },
+  "engines": {
+    "node": ">=22.11.0"
   }
 }
