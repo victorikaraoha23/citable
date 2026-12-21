@@ -31,7 +31,7 @@ export default function DashboardHome() {
     ]).then(([sources, gaps, widget]) => {
       if (!cancelled) setSummary({ sources: (sources.sources || []).length, gaps: (gaps.gaps || []).length, widgetReady: Boolean(widget.widgetKey) });
     }).catch(() => {
-      if (!cancelled) setSummaryError("We could not load your workspace overview. Check that this browser still has the workspace access key, then refresh.");
+      if (!cancelled) setSummaryError("We could not load your workspace overview. Check your connection and sign in again if your session has expired, then retry.");
     }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [workspaceId, refreshKey]);

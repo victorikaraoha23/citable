@@ -5,6 +5,7 @@ import { useThemeContext } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/brand";
+import { useAuth } from "@workos-inc/authkit-nextjs/components";
 
 const groups = [
   { label: "YOUR WORKSPACE", items: [
@@ -24,13 +25,13 @@ const groups = [
 export function Sidebar() {
   const pathname = usePathname();
   const { theme, toggle } = useThemeContext();
-  const [workspaceName, setWorkspaceName] = useState("No workspace connected");
+  const [workspaceName, setWorkspaceName] = useState("No workspace selected");
+  const { user } = useAuth();
   const isDark = theme === "dark";
   useEffect(() => {
     const syncWorkspace = () => {
       const id = localStorage.getItem("citable_workspace");
-      const key = localStorage.getItem("citable_workspace_key");
-      setWorkspaceName(id && key ? localStorage.getItem("citable_workspace_name") || "Your workspace" : "No workspace connected");
+      setWorkspaceName(id ? localStorage.getItem("citable_workspace_name") || "Your workspace" : "No workspace selected");
     };
     syncWorkspace();
     window.addEventListener("citable-workspace-change", syncWorkspace);
@@ -43,7 +44,7 @@ export function Sidebar() {
     </div>
     <div className="dashboard-grid mb-7 rounded-2xl border border-[#e6eae1] p-3 dark:border-white/10">
       <p className="px-1 text-[8px] font-bold uppercase tracking-[.18em] text-[#8a958b]">A living knowledge base</p>
-      <div className="mt-3 flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-xl bg-[#eaf2ec] text-[12px] font-bold text-[#286141] dark:bg-[#254334] dark:text-[#c6ebd1]">W</span><div className="min-w-0"><p className="truncate text-[11px] font-semibold text-[#25352a] dark:text-[#edf3ee]">{workspaceName}</p><p className="mt-0.5 text-[9px] text-[#879188]">{workspaceName === "No workspace connected" ? "Create one to get started" : "Key stored in this browser"}</p></div></div>
+      <div className="mt-3 flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-xl bg-[#eaf2ec] text-[12px] font-bold text-[#286141] dark:bg-[#254334] dark:text-[#c6ebd1]">W</span><div className="min-w-0"><p className="truncate text-[11px] font-semibold text-[#25352a] dark:text-[#edf3ee]">{workspaceName}</p><p className="mt-0.5 text-[9px] text-[#879188]">{workspaceName === "No workspace selected" ? "Choose a workspace to get started" : "Account-owned workspace"}</p></div></div>
     </div>
     <nav className="space-y-7">
       {groups.map(group => <div key={group.label}><p className="mb-2.5 px-3 text-[8px] font-bold tracking-[.19em] text-[#9aa39b]">{group.label}</p><div className="space-y-1">{group.items.map(item => {
@@ -58,6 +59,7 @@ export function Sidebar() {
       <p className="mt-3 font-serif text-[19px] italic leading-tight">Good answers show their work.</p>
       <p className="mt-2 text-[9px] leading-4 text-[#c6d8ca]">Every response should lead back to evidence. Every gap is a chance to improve.</p>
     </div>
+    <div className="mt-4 border-t border-[#e7e9e1] pt-4 dark:border-white/10"><div className="flex items-center gap-2 px-2"><span className="grid h-8 w-8 place-items-center rounded-full bg-[#eaf2ec] text-[11px] font-bold text-[#286141] dark:bg-[#20392a] dark:text-[#c7e8d0]">{user?.email?.slice(0,1).toUpperCase() || "U"}</span><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-[#25352a] dark:text-[#edf3ee]">{user?.firstName || user?.email || "Signed in"}</p><p className="truncate text-[9px] text-[#879188]">{user?.email || "WorkOS account"}</p></div><Link href="/sign-out" className="text-[10px] font-semibold text-[#68756c] hover:text-rose-600 dark:text-[#aab6ad]">Sign out</Link></div></div>
     <button onClick={() => toggle(isDark ? "light" : "dark")} className="mt-4 flex h-10 w-full items-center gap-3 rounded-xl px-3 text-[11px] font-semibold text-[#68756c] transition hover:bg-[#f0f3ef] dark:text-[#aab6ad] dark:hover:bg-white/[.06]"><span className="text-base">{isDark ? "☼" : "◐"}</span>{isDark ? "Switch to light" : "Switch to dark"}<span className="ml-auto text-[9px] text-[#9aa39b]">APPEARANCE</span></button>
   </aside>;
 }

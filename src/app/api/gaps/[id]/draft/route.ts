@@ -1,5 +1,5 @@
 import { readJsonBody, isRequestBodyTooLarge, isRequestBodyInvalid } from "@/lib/http/request-body";
-import { hasWorkspaceAccess } from "@/lib/security/workspace-access";
+import { hasWorkspaceAccess } from "@/lib/security/auth";
 import { NextResponse } from "next/server";
 import { and, desc, eq, gt, asc } from "drizzle-orm";
 import { getDb, chunk, draft, gap, question, source } from "@/lib/db";

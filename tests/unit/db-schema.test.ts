@@ -26,6 +26,7 @@ describe("db schema", () => {
   it("workspace table has expected columns", () => {
     expect((workspace as any).id).toBeDefined();
     expect((workspace as any).name).toBeDefined();
+    expect((workspace as any).userId).toBeDefined();
     expect((workspace as any).widgetKey).toBeDefined();
     expect((workspace as any).widgetAllowedOrigins).toBeDefined();
     expect((workspace as any).createdAt).toBeDefined();

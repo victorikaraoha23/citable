@@ -3,6 +3,7 @@ import { pgTable, uuid, text, timestamp, jsonb, integer } from "drizzle-orm/pg-c
 export const workspace = pgTable("workspace", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
+  userId: text("user_id"),
   accessKeyHash: text("access_key_hash"),
   widgetKey: text("widget_key").unique(),
   widgetAllowedOrigins: jsonb("widget_allowed_origins").$type<string[]>().notNull().default([]),
