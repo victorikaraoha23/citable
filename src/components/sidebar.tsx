@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useThemeContext } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
+import { Brand } from "@/components/brand";
 
 const groups = [
   { label: "YOUR WORKSPACE", items: [
@@ -24,11 +25,10 @@ export function Sidebar() {
   const { theme, toggle } = useThemeContext();
   const isDark = theme === "dark";
   return <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-[#e7e9e1] bg-[#fffefa] px-4 pb-5 pt-6 dark:border-white/10 dark:bg-[#111b15] md:flex">
-    <Link href="/dashboard" className="mb-9 flex items-center gap-3 px-2">
-      <span className="grid h-10 w-10 place-items-center rounded-[13px] bg-[#173c2c] text-[19px] font-bold tracking-[-.08em] text-white shadow-[0_5px_14px_rgba(23,60,44,.18)]">c.</span>
-      <span className="text-[20px] font-semibold tracking-[-.06em] text-[#17231b] dark:text-white">citable<span className="text-[#5c956c]">.</span></span>
+    <div className="mb-9 flex items-center px-2">
+      <Brand href="/dashboard" iconSize={40} />
       <span className="ml-auto rounded-full border border-[#e5e9df] px-2 py-1 text-[8px] font-bold uppercase tracking-[.14em] text-[#778278] dark:border-white/10 dark:text-[#aab6ad]">Beta</span>
-    </Link>
+    </div>
     <div className="dashboard-grid mb-7 rounded-2xl border border-[#e6eae1] p-3 dark:border-white/10">
       <p className="px-1 text-[8px] font-bold uppercase tracking-[.18em] text-[#8a958b]">A living knowledge base</p>
       <div className="mt-3 flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-xl bg-[#eaf2ec] text-[12px] font-bold text-[#286141] dark:bg-[#254334] dark:text-[#c6ebd1]">W</span><div className="min-w-0"><p className="truncate text-[11px] font-semibold text-[#25352a] dark:text-[#edf3ee]">Your workspace</p><p className="mt-0.5 text-[9px] text-[#879188]">Evidence · answers · learning</p></div><span className="ml-auto text-[#879188]">⌄</span></div>
