@@ -1,3 +1,4 @@
+# CI keeps real WorkOS staging browser state optional and never uses production auth.
 name: CI
 
 on:
