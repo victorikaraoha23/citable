@@ -46,3 +46,6 @@ For CI, store the base64-encoded first state as `PLAYWRIGHT_AUTH_STATE_B64`, the
 - Anonymous API tests call the real Next.js routes and assert that protected workspace data is rejected.
 - The AuthKit redirect tests exercise the actual sign-in/sign-up route handlers.
 - Live account isolation, real ingestion/embedding, and real model-answer integration need a dedicated disposable Postgres database plus dedicated WorkOS test users and provider credentials. They must not use production data or production credentials.
+
+
+<!-- Authenticated storage states are captured only from dedicated WorkOS staging accounts. -->
