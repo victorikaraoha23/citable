@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { mockWorkspaceList, mockWorkspaceOverview, selectWorkspace } from "./helpers";
+import { mockWorkspaceList, mockWorkspaceOverview, selectWorkspace, workspaceId } from "./helpers";
 
 const authState = process.env.PLAYWRIGHT_AUTH_STATE;
 const hasAuthState = Boolean(authState && existsSync(resolve(authState)));
@@ -59,6 +59,17 @@ test.describe("Authenticated dashboard", () => {
       await firstContext.close();
       await secondContext.close();
     }
+  });
+
+  test("switching workspaces updates the active workspace id", async ({ page }) => {
+    await mockWorkspaceList(page, [
+      { id: workspaceId, name: "Acme Support" },
+      { id: "22222222-2222-4222-8222-222222222222", name: "Northwind Help" },
+    ]);
+    await page.goto("/dashboard");
+    await page.getByLabel("Switch workspace").selectOption("22222222-2222-4222-8222-222222222222");
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("citable_workspace"))).toBe("22222222-2222-4222-8222-222222222222");
+    await expect(page.getByText("Northwind Help").first()).toBeVisible();
   });
 
   test("workspace creation handles success and persists the selected workspace", async ({ page }) => {

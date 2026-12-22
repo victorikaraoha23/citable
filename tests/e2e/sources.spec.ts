@@ -15,8 +15,10 @@ test.describe("Source library", () => {
   });
 
   test("imports Markdown through the UI and renders the returned source", async ({ page }) => {
+    let imported = false;
+    await page.route("**/api/sources?**", route => route.fulfill({ json: { sources: imported ? [{ id: "s1", title: "Refund policy", kind: "md", status: "ready", addedAt: new Date().toISOString() }] : [] } }));
     await page.route("**/api/sources", async route => {
-      if (route.request().method() === "GET") return route.fulfill({ json: { sources: [{ id: "s1", title: "Refund policy", kind: "md", status: "ready", addedAt: new Date().toISOString() }] } });
+      if (route.request().method() === "POST") imported = true;
       return route.fulfill({ status: 201, json: { source: { id: "s1", title: "Refund policy", kind: "md", status: "ready" }, chunkCount: 1 } });
     });
     await page.goto("/dashboard/sources");
