@@ -37,12 +37,14 @@ describe("log", () => {
 
   it("respects LOG_LEVEL threshold", () => {
     process.env.LOG_LEVEL = "error";
+    const logSpy = vi.spyOn(console, "log");
+    const errorSpy = vi.spyOn(console, "error");
     log("debug", "debug message");
     log("info", "info message");
     log("warn", "warn message");
     log("error", "error message");
-    expect(logMock).not.toHaveBeenCalled();
-    expect(errorMock).toHaveBeenCalledTimes(1);
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalledTimes(1);
   });
 
   it("uses error console for error level", () => {
