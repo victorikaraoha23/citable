@@ -61,20 +61,26 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Restore optional WorkOS staging session
-        if: ${{ secrets.PLAYWRIGHT_AUTH_STATE_B64 != '' }}
         env:
           PLAYWRIGHT_AUTH_STATE_B64: ${{ secrets.PLAYWRIGHT_AUTH_STATE_B64 }}
         run: |
-          mkdir -p playwright/.auth
-          printf '%s' "$PLAYWRIGHT_AUTH_STATE_B64" | base64 --decode > playwright/.auth/user.json
+          if [ -n "$PLAYWRIGHT_AUTH_STATE_B64" ]; then
+            mkdir -p playwright/.auth
+            printf '%s' "$PLAYWRIGHT_AUTH_STATE_B64" | base64 --decode > playwright/.auth/user.json
+          else
+            echo "No WorkOS staging state configured; authenticated UI tests will be skipped."
+          fi
 
       - name: Restore optional second WorkOS staging session
-        if: ${{ secrets.PLAYWRIGHT_AUTH_STATE_SECOND_B64 != '' }}
         env:
           PLAYWRIGHT_AUTH_STATE_SECOND_B64: ${{ secrets.PLAYWRIGHT_AUTH_STATE_SECOND_B64 }}
         run: |
-          mkdir -p playwright/.auth
-          printf '%s' "$PLAYWRIGHT_AUTH_STATE_SECOND_B64" | base64 --decode > playwright/.auth/user-second.json
+          if [ -n "$PLAYWRIGHT_AUTH_STATE_SECOND_B64" ]; then
+            mkdir -p playwright/.auth
+            printf '%s' "$PLAYWRIGHT_AUTH_STATE_SECOND_B64" | base64 --decode > playwright/.auth/user-second.json
+          else
+            echo "No second WorkOS staging state configured; two-account UI test will be skipped."
+          fi
 
       - name: Run browser tests
         run: npm run test:e2e
