@@ -72,6 +72,12 @@ test.describe("WorkOS authentication boundaries", () => {
     }
   });
 
+  test("sign-out cannot be triggered by a prefetched GET request", async ({ request }) => {
+    const response = await request.get("/sign-out", { maxRedirects: 0 });
+    expect(response.status()).toBe(405);
+    expect(response.headers().allow).toBe("POST");
+  });
+
   test("health endpoint is reachable without account authentication", async ({ request }) => {
     const response = await request.get("/api/health");
     expect(response.status()).toBe(200);
