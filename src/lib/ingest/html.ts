@@ -82,7 +82,21 @@ function parseHtml(html: string): HtmlNode {
     const node: HtmlNode = { nodeName: tagName, tagName, childNodes: [] };
     parent.childNodes!.push(node);
     const selfClosing = /\/\s*$/.test(rawTag);
-    if (!selfClosing && !VOID_ELEMENTS.has(tagName)) stack.push(node);
+    if (!selfClosing && !VOID_ELEMENTS.has(tagName)) {
+      stack.push(node);
+      if (tagName === "script" || tagName === "style" || tagName === "textarea" || tagName === "title") {
+        const closePattern = new RegExp("</\\s*" + tagName + "\\s*>", "ig");
+        closePattern.lastIndex = cursor;
+        const closeMatch = closePattern.exec(html);
+        const rawEnd = closeMatch ? closeMatch.index : html.length;
+        if (rawEnd > cursor) {
+          const rawText = html.slice(cursor, rawEnd);
+          node.childNodes!.push({ nodeName: "#text", value: tagName === "script" || tagName === "style" ? rawText : decodeEntities(rawText) });
+        }
+        cursor = closeMatch ? closePattern.lastIndex : html.length;
+        stack.pop();
+      }
+    }
   }
 
   return root;
