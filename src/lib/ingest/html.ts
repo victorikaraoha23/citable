@@ -10,18 +10,30 @@ function parseHtml(html: string): HtmlNode {
 }
 
 function findFirst(node: HtmlNode, predicate: (candidate: HtmlNode) => boolean): HtmlNode | null {
-  if (predicate(node)) return node;
-  for (const child of node.childNodes || []) {
-    const found = findFirst(child, predicate);
-    if (found) return found;
+  const pending = [node];
+  while (pending.length) {
+    const current = pending.pop()!;
+    if (predicate(current)) return current;
+    const children = current.childNodes || [];
+    for (let index = children.length - 1; index >= 0; index -= 1) pending.push(children[index]);
   }
   return null;
 }
 
 function textContent(node: HtmlNode, excluded: ReadonlySet<string> = new Set()): string {
-  if (node.nodeName === "#text") return node.value || "";
-  if (node.tagName && excluded.has(node.tagName)) return "";
-  return (node.childNodes || []).map(child => textContent(child, excluded)).join(" ");
+  const parts: string[] = [];
+  const pending = [node];
+  while (pending.length) {
+    const current = pending.pop()!;
+    if (current.nodeName === "#text") {
+      parts.push(current.value || "");
+      continue;
+    }
+    if (current.tagName && excluded.has(current.tagName)) continue;
+    const children = current.childNodes || [];
+    for (let index = children.length - 1; index >= 0; index -= 1) pending.push(children[index]);
+  }
+  return parts.join(" ");
 }
 
 export function extractTextFromHtml(html: string): string {
