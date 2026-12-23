@@ -22,7 +22,6 @@
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.3",
     "openai": "^6.9.1",
-    "parse5": "8.1.1",
     "pdf-parse": "^1.1.1",
     "pg": "^8.11.3",
     "react": "^19.3.1",
@@ -47,8 +46,7 @@
   },
   "overrides": {
     "css-what": "^8.1.0",
-    "esbuild": "^0.28.2",
-    "parse5": "8.1.1"
+    "esbuild": "^0.28.2"
   },
   "engines": {
     "node": ">=22.11.0"
