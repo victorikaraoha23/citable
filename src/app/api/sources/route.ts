@@ -8,12 +8,15 @@ import { extractSourceText } from "@/lib/ingest/parse-source";
 import { fetchUrlText } from "@/lib/ingest/fetch-url";
 import { MAX_PDF_BYTES } from "@/lib/ingest/parse-pdf";
 import { chunkText } from "@/lib/chunk-text";
-import { embedText } from "@/lib/embedding/embed";
+import { embedTexts } from "@/lib/embedding/embed";
 import { getDb, source, chunk } from "@/lib/db";
 import { eq } from "drizzle-orm";
 
 const MAX_TEXT_BYTES = 2_000_000;
 const MAX_URL_LENGTH = 2048;
+const MAX_CHUNKS_PER_SOURCE = 50;
+const EMBEDDING_BATCH_SIZE = 16;
+export const maxDuration = 60;
 
 export async function GET(req: Request): Promise<Response> {
   try {
@@ -29,7 +32,6 @@ export async function GET(req: Request): Promise<Response> {
 }
 
 export async function POST(req: Request): Promise<Response> {
-  let newSourceId: string | undefined;
   try {
     const contentType = req.headers.get("content-type") || "";
     let workspaceId = "";
@@ -79,46 +81,47 @@ export async function POST(req: Request): Promise<Response> {
       return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "A workspace and source title are required." } }, { status: 400 });
     }
 
-    const db = getDb();
-    const [newSource] = await db.insert(source).values({ workspaceId, title, kind, rawText, status: "processing" }).returning();
-    newSourceId = newSource.id;
+    const normalizedTitle = title.trim().slice(0, 180);
+    if (!normalizedTitle) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "A source title is required." } }, { status: 400 });
 
     const chunks = chunkText(rawText, 400, 50);
     if (!chunks.length) throw new Error("Source contains no extractable text.");
-    let chunkCount = 0;
-    for (const item of chunks) {
-      const embedding = await embedText(item.text);
-      if (!Array.isArray(embedding) || !embedding.length || !embedding.every(Number.isFinite)) throw new Error("Embedding provider returned an invalid vector.");
-      await db.insert(chunk).values({
-        sourceId: newSource.id, ordinal: item.ordinal, text: item.text,
-        embedding: JSON.stringify(embedding), anchor: `source-${newSource.id}#chunk-${item.ordinal}`,
-      });
-      chunkCount += 1;
+    if (chunks.length > MAX_CHUNKS_PER_SOURCE) {
+      return NextResponse.json({ error: { code: "SOURCE_TOO_LARGE", message: "This document is too large to process in one import. Split it into smaller documents (maximum 50 sections)." } }, { status: 413 });
     }
-    await db.update(source).set({ status: "ready" }).where(eq(source.id, newSource.id));
-    return NextResponse.json({ source: { id: newSource.id, title, kind, status: "ready" }, chunkCount });
+
+    // Generate all vectors before writing anything. The final source + chunk
+    // rows are committed together, so a provider failure cannot leave a
+    // partially indexed source that looks usable to retrieval.
+    const vectors: number[][] = [];
+    for (let offset = 0; offset < chunks.length; offset += EMBEDDING_BATCH_SIZE) {
+      const batch = chunks.slice(offset, offset + EMBEDDING_BATCH_SIZE);
+      vectors.push(...await embedTexts(batch.map(item => item.text)));
+    }
+    if (vectors.length !== chunks.length) throw new Error("Embedding provider returned an incomplete result.");
+
+    const db = getDb();
+    const created = await db.transaction(async tx => {
+      const [newSource] = await tx.insert(source).values({ workspaceId, title: normalizedTitle, kind, rawText, status: "ready" }).returning();
+      if (!newSource) throw new Error("Source could not be saved.");
+      await tx.insert(chunk).values(chunks.map((item, index) => ({
+        sourceId: newSource.id, ordinal: item.ordinal, text: item.text,
+        embedding: JSON.stringify(vectors[index]), anchor: `source-${newSource.id}#chunk-${item.ordinal}`,
+      })));
+      return newSource;
+    });
+    return NextResponse.json({ source: { id: created.id, title: normalizedTitle, kind, status: "ready" }, chunkCount: chunks.length }, { status: 201 });
   } catch (err) {
     if (isRequestBodyTooLarge(err)) return NextResponse.json({ error: { code: "FILE_TOO_LARGE", message: "Uploads must be within the endpoint size limit." } }, { status: 413 });
     if (isRequestBodyInvalid(err)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Request body must be valid JSON or multipart form data." } }, { status: 400 });
-    if (newSourceId) {
-      const db = getDb();
-      // Hide the source from retrieval before attempting cleanup. If chunk
-      // deletion fails, the failed source status still prevents partial
-      // embeddings from being returned to customers or used in answers.
-      try {
-        await db.update(source).set({ status: "failed" }).where(eq(source.id, newSourceId));
-      } catch (cleanupError) {
-        console.error("Could not mark failed source import:", cleanupError);
-      }
-      try {
-        await db.delete(chunk).where(eq(chunk.sourceId, newSourceId));
-      } catch (cleanupError) {
-        console.error("Could not remove partial source chunks:", cleanupError);
-      }
-    }
     const message = err instanceof Error ? err.message : "Unable to import this source.";
-    const status = newSourceId ? 500 : /too large|4 MB|2 MB/.test(message) ? 413 : 400;
+    const tooLarge = /too large|4 MB|2 MB|50 sections/i.test(message);
+    const invalidInput = /enter a valid|choose a|public HTTP|private or local|address is not allowed|website returned an error|redirected too many|no readable text|selectable text|supported webpage|source contains no extractable|workspace and source title/i.test(message);
+    const status = tooLarge ? 413 : invalidInput ? 400 : 500;
     console.error("Sources API failed:", err);
-    return NextResponse.json({ error: { code: "SOURCE_IMPORT_FAILED", message } }, { status });
+    return NextResponse.json({ error: {
+      code: tooLarge ? "SOURCE_TOO_LARGE" : invalidInput ? "SOURCE_IMPORT_INVALID" : "SOURCE_IMPORT_FAILED",
+      message: status === 500 ? "Citable could not finish processing this document. No partial source was saved. Please try again." : message,
+    } }, { status });
   }
 }
