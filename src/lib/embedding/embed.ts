@@ -1,13 +1,18 @@
 import { getOpenRouter } from "@/lib/llm/openrouter";
 
+export const EMBEDDING_MODEL = "openai/text-embedding-3-small";
+
 export async function embedTexts(texts: string[]): Promise<number[][]> {
   if (!Array.isArray(texts) || texts.length === 0 || texts.some(text => typeof text !== "string" || !text.trim())) {
     throw new Error("At least one non-empty text is required");
   }
   const openai = getOpenRouter();
   const response = await openai.embeddings.create({
-    model: "text-embedding-3-small",
+    // OpenRouter requires the provider-qualified model slug. The unqualified
+    // OpenAI model name is not a valid OpenRouter embedding model ID.
+    model: EMBEDDING_MODEL,
     input: texts,
+    encoding_format: "float",
   });
   if (!Array.isArray(response.data) || response.data.length !== texts.length) {
     throw new Error("Embedding provider returned an incomplete batch");
