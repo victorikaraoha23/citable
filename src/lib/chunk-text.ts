@@ -15,7 +15,9 @@ export function chunkText(
     throw new Error("overlap must be non-negative and less than maxTokens");
   }
 
-  const words = text.split(/\s+/);
+  const normalized = text.trim();
+  if (!normalized) return [];
+  const words = normalized.split(/\s+/);
   const chunks: TextChunk[] = [];
   let start = 0;
   let ordinal = 0;
