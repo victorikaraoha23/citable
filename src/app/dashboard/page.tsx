@@ -65,10 +65,7 @@ export default function DashboardHome() {
         <Link href={nextStep.href} className="inline-flex h-11 shrink-0 items-center justify-center gap-3 rounded-xl bg-[#d9f078] px-5 text-xs font-bold text-[#173c2c] transition hover:bg-[#e5f99a]">{nextStep.action} <span>↗</span></Link>
       </section>
 
-      <section className="flex flex-col gap-3 border-t border-[#e4e9df] pt-5 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
-        <div><p className="text-sm font-semibold">More in Citable</p><p className="mt-1 text-xs text-muted-foreground">Explore the tools that help your knowledge improve over time.</p></div>
-        <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-[#286141] dark:text-[#b9dfc5]"><Link href="/dashboard/chat" className="hover:underline">Ask Citable</Link><Link href="/dashboard/brief" className="hover:underline">Weekly brief</Link><Link href="/dashboard/widget" className="hover:underline">Website chat</Link></div>
-      </section>
+
     </>}
   </div>;
 }
