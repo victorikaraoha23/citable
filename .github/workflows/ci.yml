@@ -19,6 +19,19 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
+      - name: Validate lockfile registry URLs
+        run: |
+          node <<'NODE'
+          const lock = require('./package-lock.json');
+          const invalid = Object.entries(lock.packages ?? {})
+            .filter(([name, entry]) => entry.resolved && !entry.resolved.startsWith('https://registry.npmjs.org/'))
+            .map(([name, entry]) => ({ name, resolved: entry.resolved }));
+          if (invalid.length) {
+            console.error('Non-public npm tarball URLs found in package-lock.json:', invalid);
+            process.exit(1);
+          }
+          NODE
+
       - name: Install dependencies
         run: env -u npm_config_registry npm ci --registry=https://registry.npmjs.org --replace-registry-host=never --no-audit --no-fund
 
