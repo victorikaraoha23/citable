@@ -24,7 +24,7 @@ describe("extractTextFromPdf", () => {
   it("throws when pdf-parse fails", async () => {
     mockPdfParse.mockRejectedValueOnce(new Error("corrupt pdf"));
     const buffer = Buffer.from("%PDF-1.4 bad");
-    await expect(extractTextFromPdf(buffer)).rejects.toThrow("corrupt pdf");
+    await expect(extractTextFromPdf(buffer)).rejects.toThrow("This PDF could not be read. Upload a valid, text-based PDF.");
   });
 
   it("rejects PDFs over the page limit", async () => {
