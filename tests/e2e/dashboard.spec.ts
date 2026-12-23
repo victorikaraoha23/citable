@@ -17,10 +17,10 @@ test.describe("Authenticated dashboard", () => {
 
   test("signed-in session survives a full page reload", async ({ page }) => {
     await page.goto("/dashboard");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Make every answer");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Your knowledge,");
     await page.reload();
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Make every answer");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Your knowledge,");
   });
 
   test("sign-out controls submit POST instead of navigating to a GET endpoint", async ({ page }) => {
@@ -33,9 +33,9 @@ test.describe("Authenticated dashboard", () => {
 
   test("dashboard loads the signed-in workspace overview", async ({ page }) => {
     await page.goto("/dashboard");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Make every answer");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Your knowledge,");
     await expect(page.getByText("Acme Support").first()).toBeVisible();
-    await expect(page.getByText("Documents connected")).toBeVisible();
+    await expect(page.getByText("Documents in your library")).toBeVisible();
   });
 
   test("all dashboard sections are reachable from desktop navigation", async ({ page }) => {

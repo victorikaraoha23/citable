@@ -2,6 +2,16 @@ import { describe, it, expect } from "vitest";
 import { chunkText } from "@/lib/chunk-text";
 
 describe("chunkText", () => {
+  it("returns no chunks for empty or whitespace-only content", () => {
+    expect(chunkText("", 100, 10)).toEqual([]);
+    expect(chunkText("   \n\t  ", 100, 10)).toEqual([]);
+  });
+
+  it("normalizes repeated whitespace without creating empty chunk tokens", () => {
+    const result = chunkText("  alpha  \n beta\t gamma  ", 2, 0);
+    expect(result.map(chunk => chunk.text)).toEqual(["alpha beta", "gamma"]);
+  });
+
   it("returns a single chunk when text is shorter than maxTokens", () => {
     const result = chunkText("hello world", 100, 10);
     expect(result).toHaveLength(1);
