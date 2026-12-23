@@ -1,12 +1,109 @@
-import { createRequire } from "node:module";
-
 type HtmlNode = { nodeName: string; tagName?: string; value?: string; childNodes?: HtmlNode[] };
-const require = createRequire(import.meta.url);
-const { parse } = require("parse5") as { parse: (html: string) => HtmlNode };
+
 const CONTENT_EXCLUSIONS = new Set(["script", "style", "noscript", "nav", "header", "footer", "aside", "form", "svg"]);
+const VOID_ELEMENTS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
+const ENTITIES: Record<string, string> = {
+  amp: "&", apos: "'", copy: "©", gt: ">", hellip: "…", ldquo: "“", lsquo: "‘",
+  mdash: "—", nbsp: " ", ndash: "–", quot: '"', rdquo: "”", reg: "®", rsquo: "’", lt: "<",
+};
+
+function decodeEntities(value: string): string {
+  return value.replace(/&(#(?:x[\da-f]+|\d+)|[a-z][a-z\d]+);?/gi, (match, entity: string) => {
+    if (entity[0] === "#") {
+      const hex = entity[1]?.toLowerCase() === "x";
+      const codePoint = Number.parseInt(entity.slice(hex ? 2 : 1), hex ? 16 : 10);
+      if (!Number.isFinite(codePoint) || codePoint <= 0 || codePoint > 0x10ffff) return "\uFFFD";
+      try { return String.fromCodePoint(codePoint); } catch { return "\uFFFD"; }
+    }
+    return ENTITIES[entity.toLowerCase()] ?? match;
+  });
+}
+
+function findTagEnd(html: string, start: number): number {
+  let quote = "";
+  for (let index = start; index < html.length; index += 1) {
+    const char = html[index];
+    if (quote) {
+      if (char === quote) quote = "";
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === ">") {
+      return index;
+    }
+  }
+  return -1;
+}
 
 function parseHtml(html: string): HtmlNode {
-  return parse(html) as unknown as HtmlNode;
+  const root: HtmlNode = { nodeName: "#document", childNodes: [] };
+  const stack: HtmlNode[] = [root];
+  let cursor = 0;
+
+  while (cursor < html.length) {
+    const parent = stack[stack.length - 1];
+    const open = html.indexOf("<", cursor);
+    const textEnd = open === -1 ? html.length : open;
+    if (textEnd > cursor) {
+      parent.childNodes!.push({ nodeName: "#text", value: decodeEntities(html.slice(cursor, textEnd)) });
+      cursor = textEnd;
+    }
+    if (cursor >= html.length) break;
+
+    if (html.startsWith("<!--", cursor)) {
+      const commentEnd = html.indexOf("-->", cursor + 4);
+      cursor = commentEnd === -1 ? html.length : commentEnd + 3;
+      continue;
+    }
+
+    const end = findTagEnd(html, cursor + 1);
+    if (end === -1) {
+      parent.childNodes!.push({ nodeName: "#text", value: "<" });
+      cursor += 1;
+      continue;
+    }
+
+    const tagStart = cursor;
+    const rawTag = html.slice(cursor + 1, end);
+    const closing = /^\s*\//.test(rawTag);
+    const match = rawTag.match(/^\/?([a-z][a-z\d:-]*)\b/i);
+    cursor = end + 1;
+    if (!match) {
+      parent.childNodes!.push({ nodeName: "#text", value: decodeEntities(html.slice(tagStart, cursor)) });
+      continue;
+    }
+
+    const tagName = match[1].toLowerCase();
+    if (closing) {
+      for (let index = stack.length - 1; index > 0; index -= 1) {
+        if (stack[index].tagName === tagName) {
+          stack.length = index;
+          break;
+        }
+      }
+      continue;
+    }
+
+    const node: HtmlNode = { nodeName: tagName, tagName, childNodes: [] };
+    parent.childNodes!.push(node);
+    const selfClosing = /\/\s*$/.test(rawTag);
+    if (!selfClosing && !VOID_ELEMENTS.has(tagName)) {
+      stack.push(node);
+      if (tagName === "script" || tagName === "style" || tagName === "textarea" || tagName === "title") {
+        const closePattern = new RegExp("</\\s*" + tagName + "\\s*>", "ig");
+        closePattern.lastIndex = cursor;
+        const closeMatch = closePattern.exec(html);
+        const rawEnd = closeMatch ? closeMatch.index : html.length;
+        if (rawEnd > cursor) {
+          const rawText = html.slice(cursor, rawEnd);
+          node.childNodes!.push({ nodeName: "#text", value: tagName === "script" || tagName === "style" ? rawText : decodeEntities(rawText) });
+        }
+        cursor = closeMatch ? closePattern.lastIndex : html.length;
+        stack.pop();
+      }
+    }
+  }
+
+  return root;
 }
 
 function findFirst(node: HtmlNode, predicate: (candidate: HtmlNode) => boolean): HtmlNode | null {
