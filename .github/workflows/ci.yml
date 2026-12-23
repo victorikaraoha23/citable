@@ -20,10 +20,10 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: env -u npm_config_registry npm ci --registry=https://registry.npmjs.org --no-audit --no-fund
+        run: env -u npm_config_registry npm ci --registry=https://registry.npmjs.org --replace-registry-host=never --no-audit --no-fund
 
       - name: Audit dependencies
-        run: env -u npm_config_registry npm audit --audit-level=moderate --registry=https://registry.npmjs.org
+        run: env -u npm_config_registry npm audit --audit-level=moderate --registry=https://registry.npmjs.org --replace-registry-host=never
 
       - name: Type check
         run: npm run typecheck
@@ -56,7 +56,7 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: env -u npm_config_registry npm ci --registry=https://registry.npmjs.org --no-audit --no-fund
+        run: env -u npm_config_registry npm ci --registry=https://registry.npmjs.org --replace-registry-host=never --no-audit --no-fund
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
