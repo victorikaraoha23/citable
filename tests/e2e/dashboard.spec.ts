@@ -15,6 +15,22 @@ test.describe("Authenticated dashboard", () => {
     await mockWorkspaceOverview(page);
   });
 
+  test("signed-in session survives a full page reload", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Make every answer");
+    await page.reload();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Make every answer");
+  });
+
+  test("sign-out controls submit POST instead of navigating to a GET endpoint", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page.locator('aside form[action="/sign-out"][method="post"] button[type="submit"]')).toHaveText("Sign out");
+    const mobileSignOut = page.locator('nav[aria-label="Mobile workspace navigation"] form[action="/sign-out"][method="post"] button[type="submit"]');
+    await expect(mobileSignOut).toHaveText("Sign out");
+    await expect(page.locator('a[href="/sign-out"]')).toHaveCount(0);
+  });
+
   test("dashboard loads the signed-in workspace overview", async ({ page }) => {
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Make every answer");
@@ -27,14 +43,15 @@ test.describe("Authenticated dashboard", () => {
     for (const [name, href] of [["Overview", "/dashboard"], ["Ask Citable", "/dashboard/chat"], ["Source library", "/dashboard/sources"], ["Knowledge gaps", "/dashboard/gaps"], ["Weekly brief", "/dashboard/brief"], ["Chat experience", "/dashboard/widget"]]) {
       await expect(page.locator(`aside a[href="${href}"]`, { hasText: name })).toBeVisible();
     }
-    await expect(page.locator('aside a[href="/sign-out"]')).toBeVisible();
+    await expect(page.locator('aside form[action="/sign-out"][method="post"] button[type="submit"]')).toBeVisible();
   });
 
   test("mobile navigation exposes all workspace destinations and sign-out", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/dashboard");
     const nav = page.getByRole("navigation", { name: "Mobile workspace navigation" });
-    for (const name of ["Home", "Ask", "Sources", "Gaps", "Brief", "Website", "Sign out"]) await expect(nav.getByRole("link", { name })).toBeVisible();
+    for (const name of ["Home", "Ask", "Sources", "Gaps", "Brief", "Website"]) await expect(nav.getByRole("link", { name })).toBeVisible();
+    await expect(nav.getByRole("button", { name: "Sign out" })).toBeVisible();
   });
 
 
