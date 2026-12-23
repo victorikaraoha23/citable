@@ -2,7 +2,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
-import { load } from "cheerio";
+import { extractPageContentFromHtml } from "@/lib/ingest/html";
 
 type PublicAddress = { address: string; family: number };
 // eslint-disable-next-line no-unused-vars
@@ -117,11 +117,7 @@ export async function fetchUrlText(input: string): Promise<{ title: string; text
     if (!/(text\/html|application\/xhtml\+xml|text\/plain)/.test(type)) throw new Error("This URL does not point to a supported webpage or text document.");
     const source = response.body.toString("utf8");
     if (type.includes("text/plain")) return { title: current.hostname, text: source.trim(), canonicalUrl: current.toString() };
-    const $ = load(source);
-    $("script, style, noscript, nav, header, footer, aside, form, svg").remove();
-    const title = $("title").first().text().trim() || $("h1").first().text().trim() || current.hostname;
-    const main = $("main, article").first();
-    const text = (main.length ? main.text() : $("body").text()).replace(/\s+/g, " ").trim();
+    const { title, text } = extractPageContentFromHtml(source, current.hostname);
     if (!text) throw new Error("No readable text was found on this webpage.");
     if (text.length > 2_000_000) throw new Error("The extracted webpage text is too large to import.");
     return { title, text, canonicalUrl: current.toString() };

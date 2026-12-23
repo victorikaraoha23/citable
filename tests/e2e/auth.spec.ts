@@ -5,8 +5,26 @@ const protectedRoutes = ["/dashboard", "/dashboard/chat", "/dashboard/sources", 
 test.describe("WorkOS authentication boundaries", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("sign-in route issues a WorkOS authorization redirect", async ({ request }) => {
-    const response = await request.get("/sign-in", { maxRedirects: 0 });
+  test("sign-in page renders Citable's branded experience", async ({ request }) => {
+    const response = await request.get("/sign-in");
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toContain("WELCOME BACK");
+    expect(html).toContain("Your knowledge,");
+    expect(html).toContain("/api/auth/sign-in");
+  });
+
+  test("sign-up page renders Citable's branded experience", async ({ request }) => {
+    const response = await request.get("/sign-up");
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toContain("GET STARTED");
+    expect(html).toContain("Make every answer");
+    expect(html).toContain("/api/auth/sign-up");
+  });
+
+  test("sign-in action issues a WorkOS authorization redirect", async ({ request }) => {
+    const response = await request.get("/api/auth/sign-in", { maxRedirects: 0 });
     expect(response.status()).toBe(307);
     const location = response.headers().location;
     expect(location).toMatch(/^https:\/\/api\.workos\.com\/user_management\/authorize\?/);
@@ -14,8 +32,8 @@ test.describe("WorkOS authentication boundaries", () => {
     expect(new URL(location).searchParams.get("screen_hint")).toBe("sign-in");
   });
 
-  test("sign-up route issues a WorkOS registration redirect", async ({ request }) => {
-    const response = await request.get("/sign-up", { maxRedirects: 0 });
+  test("sign-up action issues a WorkOS registration redirect", async ({ request }) => {
+    const response = await request.get("/api/auth/sign-up", { maxRedirects: 0 });
     expect(response.status()).toBe(307);
     const location = response.headers().location;
     expect(location).toMatch(/^https:\/\/api\.workos\.com\/user_management\/authorize\?/);

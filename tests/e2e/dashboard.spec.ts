@@ -19,7 +19,7 @@ test.describe("Authenticated dashboard", () => {
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Make every answer");
     await expect(page.getByText("Acme Support").first()).toBeVisible();
-    await expect(page.getByText("Sources connected")).toBeVisible();
+    await expect(page.getByText("Documents connected")).toBeVisible();
   });
 
   test("all dashboard sections are reachable from desktop navigation", async ({ page }) => {
@@ -70,6 +70,44 @@ test.describe("Authenticated dashboard", () => {
     await page.getByLabel("Switch workspace").selectOption("22222222-2222-4222-8222-222222222222");
     await expect.poll(() => page.evaluate(() => localStorage.getItem("citable_workspace"))).toBe("22222222-2222-4222-8222-222222222222");
     await expect(page.getByText("Northwind Help").first()).toBeVisible();
+  });
+
+  test("workspace creation button is a form submit control", async ({ page }) => {
+    await page.addInitScript(() => { localStorage.removeItem("citable_workspace"); localStorage.removeItem("citable_workspace_name"); });
+    await page.route("**/api/workspaces", route => route.request().method() === "GET"
+      ? route.fulfill({ json: { workspaces: [] } })
+      : route.fallback());
+    await page.goto("/dashboard");
+    const createButton = page.getByRole("button", { name: /create workspace/i });
+    await expect(createButton).toHaveAttribute("type", "submit");
+  });
+
+  test("workspace list failures are visible and retryable", async ({ page }) => {
+    await page.addInitScript(() => { localStorage.removeItem("citable_workspace"); localStorage.removeItem("citable_workspace_name"); });
+    let attempts = 0;
+    await page.route("**/api/workspaces", route => {
+      attempts += 1;
+      return attempts === 1
+        ? route.fulfill({ status: 500, json: { error: { message: "Could not load your workspaces." } } })
+        : route.fulfill({ json: { workspaces: [] } });
+    });
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { name: "We couldn’t load your account" })).toBeVisible();
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("heading", { name: "Start with a workspace." })).toBeVisible();
+  });
+
+  test("workspace creation failures show a useful message and preserve the entered name", async ({ page }) => {
+    await page.addInitScript(() => { localStorage.removeItem("citable_workspace"); localStorage.removeItem("citable_workspace_name"); });
+    await page.route("**/api/workspaces", route => route.request().method() === "GET"
+      ? route.fulfill({ json: { workspaces: [] } })
+      : route.fulfill({ status: 500, json: { error: { code: "INTERNAL_ERROR", message: "Could not create your workspace. Please try again." } } }));
+    await page.goto("/dashboard");
+    const name = page.getByRole("textbox", { name: "Workspace name" });
+    await name.fill("Failed Workspace");
+    await page.getByRole("button", { name: /create workspace/i }).click();
+    await expect(page.getByRole("alert")).toContainText("Could not create your workspace");
+    await expect(name).toHaveValue("Failed Workspace");
   });
 
   test("workspace creation handles success and persists the selected workspace", async ({ page }) => {
