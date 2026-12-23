@@ -19,7 +19,7 @@ test.describe("Authenticated dashboard", () => {
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Make every answer");
     await expect(page.getByText("Acme Support").first()).toBeVisible();
-    await expect(page.getByText("Sources connected")).toBeVisible();
+    await expect(page.getByText("Documents connected")).toBeVisible();
   });
 
   test("all dashboard sections are reachable from desktop navigation", async ({ page }) => {
