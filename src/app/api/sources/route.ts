@@ -116,7 +116,7 @@ export async function POST(req: Request): Promise<Response> {
     if (isRequestBodyInvalid(err)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Request body must be valid JSON or multipart form data." } }, { status: 400 });
     const message = err instanceof Error ? err.message : "Unable to import this source.";
     const tooLarge = /too large|4 MB|2 MB|50 sections/i.test(message);
-    const invalidInput = /enter a valid|choose a|public HTTP|private or local|address is not allowed|website returned an error|redirected too many|no readable text|selectable text|supported webpage|source contains no extractable|workspace and source title/i.test(message);
+    const invalidInput = /enter a valid|choose a|public HTTP|private or local|address is not allowed|website returned an error|redirected too many|no readable text|selectable text|supported webpage|source contains no extractable|workspace and source title|PDF could not be read|PDF has no selectable|not a valid PDF|PDFs are limited/i.test(message);
     const status = tooLarge ? 413 : invalidInput ? 400 : 500;
     console.error("Sources API failed:", err);
     return NextResponse.json({ error: {
