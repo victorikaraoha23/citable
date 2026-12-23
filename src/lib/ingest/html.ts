@@ -65,7 +65,7 @@ function parseHtml(html: string): HtmlNode {
     const tagStart = cursor;
     const rawTag = html.slice(cursor + 1, end);
     const closing = /^\s*\//.test(rawTag);
-    const match = rawTag.match(/^\/?\s*([a-z][a-z\d:-]*)\b/i);
+    const match = rawTag.match(/^\/?([a-z][a-z\d:-]*)\b/i);
     cursor = end + 1;
     if (!match) {
       parent.childNodes!.push({ nodeName: "#text", value: decodeEntities(html.slice(tagStart, cursor)) });
