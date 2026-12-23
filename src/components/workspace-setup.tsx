@@ -78,7 +78,7 @@ export function WorkspaceSetup({ onWorkspaceChange }: { onWorkspaceChange?: Disp
   async function createWorkspace(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const cleanName = name.trim();
-    if (!cleanName || creating || loadingWorkspaces || error) return;
+    if (!cleanName || creating || loadingWorkspaces) return;
     setCreating(true);
     setError("");
     try {
