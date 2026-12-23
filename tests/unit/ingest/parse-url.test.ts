@@ -52,6 +52,26 @@ describe("extractPageContentFromHtml", () => {
     }
   });
 
+  it("decodes common and numeric HTML entities without exposing markup", () => {
+    const result = extractPageContentFromHtml(
+      "<html><head><title>Tom &amp; Jerry &#8212; Guide</title></head><body><main><h1>Use &quot;Reset&quot;</h1><p>Choose A &lt; B &amp; C.</p></main></body></html>",
+      "example.com",
+    );
+    expect(result.title).toBe("Tom & Jerry — Guide");
+    expect(result.text).toContain('Use "Reset"');
+    expect(result.text).toContain("Choose A < B & C.");
+  });
+
+  it("keeps script text from breaking parsing when it contains less-than signs", () => {
+    const result = extractPageContentFromHtml(
+      "<html><body><main><script>if (a < b) { run(); }</script><h1>Actual answer</h1><p>Visible content</p></main></body></html>",
+      "example.com",
+    );
+    expect(result.text).toContain("Actual answer");
+    expect(result.text).toContain("Visible content");
+    expect(result.text).not.toContain("run()");
+  });
+
   it("falls back to body text and then the hostname when title and h1 are missing", () => {
     const result = extractPageContentFromHtml("<html><body><p>Readable page content</p></body></html>", "example.com");
     expect(result.title).toBe("example.com");
