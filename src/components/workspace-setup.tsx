@@ -157,7 +157,7 @@ export function WorkspaceSetup({ onWorkspaceChange }: { onWorkspaceChange?: Disp
           <Input aria-label="Existing workspace ID" className="field" value={existingId} onChange={event => setExistingId(event.target.value)} placeholder="Workspace ID" autoComplete="off" required />
           <Input aria-label="Existing workspace access key" className="field" type="password" value={existingKey} onChange={event => setExistingKey(event.target.value)} placeholder="Original access key" autoComplete="off" required />
           {claimError && <p role="alert" className="text-xs text-rose-600">{claimError}</p>}
-          <Button className="w-full" variant="outline" disabled={claiming}>{claiming ? "Checking…" : "Recover workspace"}</Button>
+          <Button type="submit" className="w-full" variant="outline" disabled={claiming}>{claiming ? "Checking…" : "Recover workspace"}</Button>
         </form>
       </details>
     </section>;
@@ -170,7 +170,7 @@ export function WorkspaceSetup({ onWorkspaceChange }: { onWorkspaceChange?: Disp
       <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Give your team’s knowledge a home. You can add documents and configure the assistant next.</p>
       <form onSubmit={createWorkspace} className="mt-5 flex flex-col gap-2 sm:flex-row">
         <Input className="field flex-1" value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Acme Support" maxLength={80} required aria-label="Workspace name" />
-        <Button className="rounded-lg px-5" disabled={creating || !name.trim()}>{creating ? "Creating…" : "Create workspace"}</Button>
+        <Button type="submit" className="rounded-lg px-5" disabled={creating || !name.trim()}>{creating ? "Creating…" : "Create workspace"}</Button>
       </form>
       {error && <p role="alert" className="mt-3 text-xs text-rose-600">{error}</p>}
       <details className="mt-5 border-t border-border pt-4 text-xs">
@@ -180,7 +180,7 @@ export function WorkspaceSetup({ onWorkspaceChange }: { onWorkspaceChange?: Disp
           <Input aria-label="Existing workspace ID" className="field" value={existingId} onChange={event => setExistingId(event.target.value)} placeholder="Workspace ID" autoComplete="off" required />
           <Input aria-label="Existing workspace access key" className="field" type="password" value={existingKey} onChange={event => setExistingKey(event.target.value)} placeholder="Original access key" autoComplete="off" required />
           {claimError && <p role="alert" className="text-xs text-rose-600">{claimError}</p>}
-          <Button variant="outline" disabled={claiming}>{claiming ? "Checking…" : "Recover workspace"}</Button>
+          <Button type="submit" variant="outline" disabled={claiming}>{claiming ? "Checking…" : "Recover workspace"}</Button>
         </form>
       </details>
     </div>
