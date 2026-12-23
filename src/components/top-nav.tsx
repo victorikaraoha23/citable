@@ -4,8 +4,10 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useThemeContext } from "@/components/theme-provider";
 import { Brand } from "@/components/brand";
+
 const titles: Record<string, string> = { "/dashboard": "Overview", "/dashboard/chat": "Ask Citable", "/dashboard/sources": "Source library", "/dashboard/gaps": "Knowledge gaps", "/dashboard/brief": "Weekly brief", "/dashboard/widget": "Chat experience" };
 const links = [["Home", "/dashboard"], ["Ask", "/dashboard/chat"], ["Sources", "/dashboard/sources"], ["Gaps", "/dashboard/gaps"], ["Brief", "/dashboard/brief"], ["Website", "/dashboard/widget"]];
+
 export function TopNav({ title }: { title: string }) {
   const pathname = usePathname();
   const { theme, toggle } = useThemeContext();
@@ -16,10 +18,11 @@ export function TopNav({ title }: { title: string }) {
     window.addEventListener("citable-workspace-change", syncWorkspace);
     return () => window.removeEventListener("citable-workspace-change", syncWorkspace);
   }, [pathname]);
+
   return <header className="sticky top-0 z-30 border-b border-[#e7e9e1]/90 bg-[#fbfaf6]/90 backdrop-blur-xl dark:border-white/10 dark:bg-[#0e1712]/90">
     <div className="flex h-[68px] items-center justify-between px-4 sm:px-7 lg:px-10">
       <div className="flex items-center gap-3"><span className="md:hidden"><Brand href="/dashboard" compact iconSize={36} /></span><div><p className="hidden text-[8px] font-bold uppercase tracking-[.19em] text-[#8b968d] sm:block">CITABLE / WORKSPACE</p><h1 className="mt-0.5 text-[13px] font-semibold tracking-[-.025em] text-[#202c23] dark:text-white">{titles[pathname] || title}</h1></div></div>
-      <div className="flex items-center gap-2 sm:gap-4"><span className="hidden rounded-full border border-[#e4e9df] px-3 py-1.5 text-[9px] font-semibold text-[#7c887e] lg:inline-flex dark:border-white/10 dark:text-[#aab6ad]">{workspaceActive ? "WORKSPACE SELECTED" : "SETUP REQUIRED"}</span><button aria-label="Toggle appearance" onClick={() => toggle(theme === "dark" ? "light" : "dark")} className="grid h-9 w-9 place-items-center rounded-xl text-[#68746c] transition hover:bg-[#edf1eb] dark:text-[#b3c0b6] dark:hover:bg-white/[.06] md:hidden">{theme === "dark" ? "☼" : "◐"}</button><Link href="/sign-out" className="inline-flex text-[9px] font-semibold text-[#68756c] transition hover:text-rose-600 sm:text-[10px]">Sign out</Link><Link href="/" className="hidden text-[10px] font-semibold text-[#68756c] transition hover:text-[#1f5b39] sm:inline-flex">View site ↗</Link></div>
+      <div className="flex items-center gap-2 sm:gap-4"><span className="hidden rounded-full border border-[#e4e9df] px-3 py-1.5 text-[9px] font-semibold text-[#7c887e] lg:inline-flex dark:border-white/10 dark:text-[#aab6ad]">{workspaceActive ? "WORKSPACE SELECTED" : "SETUP REQUIRED"}</span><button aria-label="Toggle appearance" onClick={() => toggle(theme === "dark" ? "light" : "dark")} className="grid h-9 w-9 place-items-center rounded-xl text-[#68746c] transition hover:bg-[#edf1eb] dark:text-[#b3c0b6] dark:hover:bg-white/[.06] md:hidden">{theme === "dark" ? "☼" : "◐"}</button><Link href="/" className="hidden text-[10px] font-semibold text-[#68756c] transition hover:text-[#1f5b39] sm:inline-flex">View site ↗</Link></div>
     </div>
     <nav aria-label="Mobile workspace navigation" className="flex gap-1 overflow-x-auto border-t border-[#e9ece5] px-3 py-2 md:hidden dark:border-white/5">{links.map(([label, href]) => <Link key={href} href={href} className={`shrink-0 rounded-full px-3.5 py-2 text-[10px] font-semibold transition ${pathname === href ? "bg-[#173c2c] text-white" : "text-[#778179] hover:bg-[#edf1eb]"}`}>{label}</Link>)}<Link href="/sign-out" className="shrink-0 rounded-full px-3.5 py-2 text-[10px] font-semibold text-rose-700">Sign out</Link></nav>
   </header>;
