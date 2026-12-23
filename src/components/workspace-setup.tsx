@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type Dispatch, type FormEvent } from "react";
+import { useCallback, useEffect, useState, useRef, type Dispatch, type FormEvent } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,15 +32,17 @@ export function WorkspaceSetup({ onWorkspaceChange }: { onWorkspaceChange?: Disp
   const [claiming, setClaiming] = useState(false);
   const [error, setError] = useState("");
   const [claimError, setClaimError] = useState("");
+  const onWorkspaceChangeRef = useRef(onWorkspaceChange);
+  onWorkspaceChangeRef.current = onWorkspaceChange;
 
   const selectWorkspace = useCallback((value: Workspace) => {
     localStorage.setItem("citable_workspace", value.id);
     localStorage.setItem("citable_workspace_name", value.name);
     setWorkspaceId(value.id);
     setWorkspaceName(value.name);
-    onWorkspaceChange?.(value.id);
+    onWorkspaceChangeRef.current?.(value.id);
     window.dispatchEvent(new Event("citable-workspace-change"));
-  }, [onWorkspaceChange]);
+  }, []);
 
   const loadWorkspaces = useCallback(async () => {
     setLoadingWorkspaces(true);
@@ -60,14 +62,14 @@ export function WorkspaceSetup({ onWorkspaceChange }: { onWorkspaceChange?: Disp
         localStorage.removeItem("citable_workspace_name");
         setWorkspaceId("");
         setWorkspaceName("");
-        onWorkspaceChange?.("");
+        onWorkspaceChangeRef.current?.("");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load your workspaces.");
     } finally {
       setLoadingWorkspaces(false);
     }
-  }, [onWorkspaceChange, selectWorkspace]);
+  }, [selectWorkspace]);
 
   useEffect(() => {
     void loadWorkspaces();
