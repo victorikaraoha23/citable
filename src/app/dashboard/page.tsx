@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { WorkspaceSetup } from "@/components/workspace-setup";
-import { getStoredWorkspace, workspaceHeaders } from "@/lib/workspace-client";
+import { workspaceHeaders } from "@/lib/workspace-client";
 
 type Summary = { sources: number; gaps: number; widgetReady: boolean };
 
@@ -14,7 +14,6 @@ export default function DashboardHome() {
   const [summaryError, setSummaryError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
 
-  useEffect(() => { setWorkspaceId(getStoredWorkspace()?.id || ""); }, []);
   useEffect(() => {
     if (!workspaceId) { setLoading(false); return; }
     let cancelled = false;
