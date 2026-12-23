@@ -152,7 +152,7 @@ export function WorkspaceSetup({ onWorkspaceChange }: { onWorkspaceChange?: Disp
       </div>
       {ownedWorkspaces.length > 1 && <label className="flex items-center gap-2 text-xs text-muted-foreground"><span>Switch workspace</span><select aria-label="Switch workspace" value={workspaceId} onChange={event => { const selected = ownedWorkspaces.find(item => item.id === event.target.value); if (selected) selectWorkspace(selected); }} className="max-w-[190px] rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground">{ownedWorkspaces.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
       <details className="text-xs sm:ml-3"><summary className="cursor-pointer font-semibold text-[#286141] dark:text-[#b9dfc5]">Recover another workspace</summary>
-        <form onSubmit={claimExisting} className="mt-3 w-full space-y-2 sm:absolute sm:right-6 sm:z-20 sm:w-[320px] sm:rounded-xl sm:border sm:border-border sm:bg-background sm:p-4 sm:shadow-xl">
+        <form onSubmit={claimExisting} className="mt-3 w-full max-w-md space-y-2">
           <p className="text-[11px] leading-5 text-muted-foreground">Use the workspace ID and original access key if you need to transfer an older workspace to this account.</p>
           <Input aria-label="Existing workspace ID" className="field" value={existingId} onChange={event => setExistingId(event.target.value)} placeholder="Workspace ID" autoComplete="off" required />
           <Input aria-label="Existing workspace access key" className="field" type="password" value={existingKey} onChange={event => setExistingKey(event.target.value)} placeholder="Original access key" autoComplete="off" required />
