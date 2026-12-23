@@ -172,7 +172,7 @@ export function WorkspaceSetup({ onWorkspaceChange }: { onWorkspaceChange?: Disp
         <Input className="field flex-1" value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Acme Support" maxLength={80} required aria-label="Workspace name" />
         <Button type="submit" className="rounded-lg px-5" disabled={creating || !name.trim()}>{creating ? "Creating…" : "Create workspace"}</Button>
       </form>
-      {error && <p role="alert" className="mt-3 text-xs text-rose-600">{error}</p>}
+      {error && <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 text-xs text-rose-600"><span>{error}</span>{error.includes("session has expired") && <Link href="/sign-in" className="font-semibold underline underline-offset-2">Sign in again</Link>}</div>}
       <details className="mt-5 border-t border-border pt-4 text-xs">
         <summary className="cursor-pointer font-semibold text-[#286141] dark:text-[#b9dfc5]">Recover an existing workspace</summary>
         <form onSubmit={claimExisting} className="mt-3 max-w-md space-y-2">
