@@ -62,6 +62,14 @@ describe("extractPageContentFromHtml", () => {
     expect(result.text).toContain("Choose A < B & C.");
   });
 
+  it("preserves ordinary text containing angle brackets", () => {
+    const result = extractPageContentFromHtml(
+      "<html><body><main><p>Use A < B > C as the comparison example.</p></main></body></html>",
+      "example.com",
+    );
+    expect(result.text).toContain("Use A < B > C as the comparison example.");
+  });
+
   it("keeps script text from breaking parsing when it contains less-than signs", () => {
     const result = extractPageContentFromHtml(
       "<html><body><main><script>if (a < b) { run(); }</script><h1>Actual answer</h1><p>Visible content</p></main></body></html>",
