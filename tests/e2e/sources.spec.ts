@@ -68,4 +68,43 @@ test.describe("Source library", () => {
     await expect(page.getByRole("status")).toContainText("guide.pdf was added");
     expect(contentType).toContain("multipart/form-data");
   });
+  test("rejects a PDF larger than the documented limit before uploading", async ({ page }) => {
+    let submitted = false;
+    await page.route("**/api/sources", route => { if (route.request().method() === "POST") submitted = true; return route.fulfill({ json: { sources: [] } }); });
+    await page.goto("/dashboard/sources");
+    await page.getByRole("button", { name: "PDF" }).click();
+    await page.locator('input[type="file"]').setInputFiles({ name: "large.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(4 * 1024 * 1024 + 1, 1) });
+    await page.getByRole("button", { name: /add to knowledge base/i }).click();
+    await expect(page.getByRole("alert")).toContainText("4 MB or smaller");
+    expect(submitted).toBe(false);
+  });
+
+  test("preserves document content when the server rejects an import", async ({ page }) => {
+    await page.route("**/api/sources", route => route.request().method() === "GET"
+      ? route.fulfill({ json: { sources: [] } })
+      : route.fulfill({ status: 500, json: { error: { message: "Citable could not finish processing this document. No partial source was saved. Please try again." } } }));
+    await page.goto("/dashboard/sources");
+    await page.getByRole("button", { name: "Markdown" }).click();
+    await page.getByLabel(/document title/i).fill("Support policy");
+    await page.getByLabel(/document content/i).fill("Customers can contact support at help@example.com.");
+    await page.getByRole("button", { name: /add to knowledge base/i }).click();
+    await expect(page.getByRole("alert")).toContainText("No partial source was saved");
+    await expect(page.getByLabel(/document title/i)).toHaveValue("Support policy");
+    await expect(page.getByLabel(/document content/i)).toHaveValue("Customers can contact support at help@example.com.");
+  });
+
+  test("shows a retry state when the source list cannot be loaded", async ({ page }) => {
+    let attempts = 0;
+    await page.route("**/api/sources?**", route => {
+      attempts += 1;
+      return attempts === 1
+        ? route.fulfill({ status: 500, json: { error: { message: "Could not load your sources." } } })
+        : route.fulfill({ json: { sources: [] } });
+    });
+    await page.goto("/dashboard/sources");
+    await expect(page.getByRole("alert")).toContainText("Could not load your sources");
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByText("Your library is empty")).toBeVisible();
+  });
+
 });
