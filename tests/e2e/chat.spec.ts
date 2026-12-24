@@ -61,7 +61,7 @@ test.describe("Ask Citable", () => {
     await page.getByRole("button", { name: "Save as draft" }).click();
     await expect(page.getByText(/saved as a draft/i)).toBeVisible();
     await expect.poll(() => savedPayload).toMatchObject({
-      workspaceId: "workspace-test",
+      workspaceId: "11111111-1111-4111-8111-111111111111",
       title: "What is the warranty period?",
       body: "All products include a two-year warranty from the purchase date.",
     });
