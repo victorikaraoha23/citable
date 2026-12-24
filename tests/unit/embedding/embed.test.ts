@@ -13,7 +13,7 @@ import { EMBEDDING_MODEL, embedText, embedTexts } from "@/lib/embedding/embed";
 beforeEach(() => mockCreate.mockReset());
 
 describe("embedTexts", () => {
-  it("uses OpenRouter's provider-qualified embedding model and requests float vectors", async () => {
+  it("uses the Vercel AI Gateway embedding model and requests float vectors", async () => {
     mockCreate.mockResolvedValueOnce({ data: [{ index: 0, embedding: [0.1, 0.2] }] });
     await embedTexts(["a policy paragraph"]);
     expect(mockCreate).toHaveBeenCalledWith({
