@@ -2,7 +2,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
-import { extractPageContentFromHtml } from "@/lib/ingest/html";
+import { extractLinksFromHtml, extractPageContentFromHtml } from "@/lib/ingest/html";
 
 type PublicAddress = { address: string; family: number };
 // eslint-disable-next-line no-unused-vars
@@ -93,7 +93,7 @@ async function requestPinned(url: URL, address: PublicAddress): Promise<{ status
   });
 }
 
-export async function fetchUrlText(input: string): Promise<{ title: string; text: string; canonicalUrl: string }> {
+export async function fetchUrlText(input: string, expectedOrigin?: string): Promise<{ title: string; text: string; canonicalUrl: string; links: string[] }> {
   let current: URL;
   try { current = new URL(input); } catch { throw new Error("Enter a valid website URL."); }
   for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
@@ -110,17 +110,22 @@ export async function fetchUrlText(input: string): Promise<{ title: string; text
       const location = response.headers.location;
       if (!location || redirects === MAX_REDIRECTS) throw new Error("The website redirected too many times.");
       current = new URL(location, current);
+      if (expectedOrigin && current.origin !== expectedOrigin) throw new Error("Website crawling cannot follow redirects outside the original website.");
       continue;
     }
     if (response.status < 200 || response.status >= 300) throw new Error(`The website returned an error (${response.status}).`);
     const type = String(response.headers["content-type"] || "").toLowerCase();
-    if (!/(text\/html|application\/xhtml\+xml|text\/plain)/.test(type)) throw new Error("This URL does not point to a supported webpage or text document.");
+    if (!/(text\/html|application\/xhtml\+xml|text\/plain|application\/xml|text\/xml)/.test(type)) throw new Error("This URL does not point to a supported webpage or text document.");
     const source = response.body.toString("utf8");
-    if (type.includes("text/plain")) return { title: current.hostname, text: source.trim(), canonicalUrl: current.toString() };
+    if (type.includes("xml")) {
+      const links = [...source.matchAll(/<loc[^>]*>\s*([^<]+)\s*<\/loc>/gi)].map(match => match[1].trim().replace(/&amp;/gi, "&").replace(/&quot;/gi, "\"").replace(/&apos;/gi, "\'")).filter(Boolean).slice(0, 200);
+      return { title: "Sitemap", text: "", canonicalUrl: current.toString(), links };
+    }
+    if (type.includes("text/plain")) return { title: current.hostname, text: source.trim(), canonicalUrl: current.toString(), links: [] };
     const { title, text } = extractPageContentFromHtml(source, current.hostname);
     if (!text) throw new Error("No readable text was found on this webpage.");
     if (text.length > 2_000_000) throw new Error("The extracted webpage text is too large to import.");
-    return { title, text, canonicalUrl: current.toString() };
+    return { title, text, canonicalUrl: current.toString(), links: extractLinksFromHtml(source, current.toString()) };
   }
   throw new Error("Unable to import this URL.");
 }

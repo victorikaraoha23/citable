@@ -153,3 +153,23 @@ export function extractPageContentFromHtml(html: string, fallbackTitle: string):
   const text = textContent(contentNode || bodyNode, CONTENT_EXCLUSIONS).replace(/\s+/g, " ").trim();
   return { title, text };
 }
+
+
+/** Extract same-document anchor targets for bounded, same-origin website crawling. */
+export function extractLinksFromHtml(html: string, baseUrl: string): string[] {
+  const links = new Set<string>();
+  const pattern = /<a\b[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(html)) !== null && links.size < 200) {
+    const href = (match[1] ?? match[2] ?? match[3] ?? "").trim();
+    if (!href || href.startsWith("#") || /^(?:javascript:|mailto:|tel:|data:)/i.test(href)) continue;
+    try {
+      const url = new URL(href, baseUrl);
+      if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) continue;
+      url.hash = "";
+      if (url.pathname.length > 512 || url.toString().length > 2048) continue;
+      links.add(url.toString());
+    } catch { /* Ignore malformed links from untrusted pages. */ }
+  }
+  return [...links];
+}

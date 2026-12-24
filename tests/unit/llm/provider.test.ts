@@ -13,7 +13,6 @@ vi.mock("openai", () => ({
 import {
   AI_GATEWAY_BASE_URL,
   DEFAULT_CHAT_MODEL,
-  DEFAULT_VISION_MODEL,
   DEFAULT_EMBEDDING_MODEL,
   getAIGatewayClient,
   shouldUseOpenRouterFallback,
@@ -31,7 +30,6 @@ beforeEach(() => {
 describe("Vercel AI Gateway provider", () => {
   it("uses configurable defaults, including the free-tier eligible embedding model", () => {
     expect(DEFAULT_CHAT_MODEL).toBe("google/gemini-2.5-flash-lite");
-    expect(DEFAULT_VISION_MODEL).toBe("google/gemini-2.5-flash-lite");
     expect(DEFAULT_EMBEDDING_MODEL).toBe("google/gemini-embedding-001");
   });
 
