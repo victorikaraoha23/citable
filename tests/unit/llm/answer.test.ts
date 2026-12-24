@@ -44,7 +44,7 @@ describe("generateAnswer", () => {
     const result = await generateAnswer(
       "How do I export my data?",
       [
-        { id: "c_1", text: "Settings → Data → Export generates a CSV file." },
+        { id: "c_1", text: "Settings → Data → Export generates a CSV file.", sourceTitle: "Prison Bite", sourceUrl: "https://prisonbite.example/pricing", anchor: "https://prisonbite.example/pricing" },
       ]
     );
 
@@ -54,6 +54,8 @@ describe("generateAnswer", () => {
     expect(callArgs).not.toHaveProperty("providerOptions");
     expect(callArgs.messages[1].content).toContain("How do I export my data?");
     expect(callArgs.messages[1].content).toContain("Settings → Data → Export");
+    expect(callArgs.messages[1].content).toContain("Source: Prison Bite");
+    expect(callArgs.messages[1].content).toContain("https://prisonbite.example/pricing");
     expect(result.answer).toBe("You can export data as CSV from Settings → Data.");
     expect(result.citations).toHaveLength(1);
     expect(result.confidence).toBe(0.95);

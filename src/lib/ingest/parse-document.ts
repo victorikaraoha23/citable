@@ -1,13 +1,10 @@
 import "server-only";
-import mammoth from "mammoth";
-import { OfficeParser } from "officeparser";
-import { createWorker } from "tesseract.js";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { extractTextFromPdf, MAX_EXTRACTED_TEXT } from "./parse-pdf";
 import { detectImageMimeType, detectSourceFileKind, type SourceFileKind } from "./file-kind";
 
 export const MAX_SOURCE_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_EXTRACTED_TEXT = 2_000_000;
 export const SUPPORTED_FILE_TYPES = [
   "application/pdf",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -21,6 +18,7 @@ export const SUPPORTED_FILE_TYPES = [
 
 async function extractDocx(buffer: Buffer): Promise<string> {
   try {
+    const { default: mammoth } = await import("mammoth");
     const result = await mammoth.extractRawText({ buffer });
     return result.value.replace(/\s+/g, " ").trim();
   } catch {
@@ -29,6 +27,7 @@ async function extractDocx(buffer: Buffer): Promise<string> {
 }
 
 async function extractImage(buffer: Buffer): Promise<string> {
+  const { createWorker } = await import("tesseract.js");
   const require = createRequire(import.meta.url);
   const dataPackage = require.resolve("@tesseract.js-data/eng");
   const langPath = path.join(path.dirname(dataPackage), "4.0.0");
@@ -51,6 +50,7 @@ async function extractImage(buffer: Buffer): Promise<string> {
 
 async function extractOffice(buffer: Buffer): Promise<string> {
   try {
+    const { OfficeParser } = await import("officeparser");
     const ast = await OfficeParser.parseOffice(buffer, { extractAttachments: false, ocr: false });
     const markdown = await ast.to("md");
     return markdown.value.trim();
@@ -67,6 +67,7 @@ export async function extractDocument(buffer: Buffer, mimeType: string, filename
   let extractionMethod = "";
   let verifiedMimeType = mimeType;
   if (kind === "pdf") {
+    const { extractTextFromPdf } = await import("./parse-pdf");
     text = await extractTextFromPdf(buffer);
     extractionMethod = "pdf-parse";
     verifiedMimeType = "application/pdf";

@@ -37,13 +37,16 @@ describe("generateDraft", () => {
     const result = await generateDraft(
       "How do I export my data?",
       [
-        { id: "c_1", text: "Settings → Data → Export generates a CSV file." },
+        { id: "c_1", text: "Settings → Data → Export generates a CSV file.", sourceTitle: "Prison Bite", sourceUrl: "https://prisonbite.example/pricing", anchor: "https://prisonbite.example/pricing" },
       ]
     );
 
     expect(mockCreate).toHaveBeenCalledTimes(1);
     const callArgs = mockCreate.mock.calls[0][0];
     expect(callArgs.messages[1].content).toContain("How do I export my data?");
+    expect(callArgs.messages[1].content).toContain("Source: Prison Bite");
+    expect(callArgs.messages[1].content).toContain("https://prisonbite.example/pricing");
+    expect(callArgs).not.toHaveProperty("providerOptions");
     expect(result.title).toBe("How to export your data");
     expect(result.body).toContain("export your workspace data as a CSV");
     expect(result.notes).toContain("needs review");
