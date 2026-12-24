@@ -39,7 +39,7 @@ async function extractImage(buffer: Buffer, mimeType: string): Promise<string> {
   const response = await withOpenRouterFallback(
     async () => (await getAIGatewayClient()).chat.completions.create({
       model: getVisionModel(), temperature: 0, max_tokens: 4000,
-      ...{ providerOptions: { gateway: { only: ["vertex"] } } }, messages,
+      ...{ providerOptions: { gateway: { zeroDataRetention: true } } }, messages,
     }),
     async () => getOpenRouterFallbackClient().chat.completions.create({
       model: process.env.OPENROUTER_FALLBACK_VISION_MODEL || "google/gemini-2.5-flash-lite",
