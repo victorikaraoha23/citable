@@ -60,12 +60,12 @@ Citable is a single Next.js/TypeScript application using WorkOS AuthKit, Neon Po
 
 ## Environment required for Phase 2
 
-Set these as server-side Vercel environment variables (never NEXT_PUBLIC_):
+Set these as server-side environment variables (never NEXT_PUBLIC_). For local development, use the QStash development server and set QSTASH_DEV=1; production always disables QStash dev-mode signature verification.
 
 - UPSTASH_BLOB_TOKEN — token for the private citable-sources bucket.
 - QSTASH_TOKEN — QStash publishing token for the selected region.
 - QSTASH_CURRENT_SIGNING_KEY and QSTASH_NEXT_SIGNING_KEY — QStash request verification keys for the same region.
-- APP_URL — canonical public origin, e.g. https://citable-eosin.vercel.app (no path).
+- APP_URL — canonical public origin, e.g. https://citable-eosin.vercel.app (no path); use http://localhost:3000 with the local QStash dev server.
 - OPENROUTER_VISION_MODEL — a currently supported OpenRouter vision-capable model ID. Required only for image ingestion.
 
 Do not commit these values or add them to client-side bundles.
