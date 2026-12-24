@@ -5,8 +5,7 @@ import { request as httpsRequest } from "node:https";
 import { extractLinksFromHtml, extractPageContentFromHtml } from "@/lib/ingest/html";
 
 type PublicAddress = { address: string; family: number };
-// eslint-disable-next-line no-unused-vars
-type LookupCallback = (error: Error | null, address: string, family: number) => void;
+type LookupCallback = (...values: unknown[]) => void;
 const MAX_RESPONSE_BYTES = 3 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
 const TIMEOUT_MS = 10_000;
@@ -62,16 +61,28 @@ async function resolvePublicAddress(hostname: string): Promise<PublicAddress> {
   return addresses[0];
 }
 
+export function createPinnedLookup(address: PublicAddress) {
+  return (...args: unknown[]) => {
+    const callback = args[2] as LookupCallback;
+    const options = args[1];
+    // Node's dns.lookup callback has two different signatures. When the
+    // request asks for all addresses, it expects an array of { address, family }
+    // records; passing the scalar overload here makes Node read an undefined IP.
+    if (typeof options === "object" && options !== null && "all" in options && options.all === true) {
+      callback(null, [{ address: address.address, family: address.family }]);
+      return;
+    }
+    callback(null, address.address, address.family);
+  };
+}
+
 async function requestPinned(url: URL, address: PublicAddress): Promise<{ status: number; headers: import("node:http").IncomingHttpHeaders; body: Buffer }> {
   const transport = url.protocol === "https:" ? httpsRequest : httpRequest;
   return new Promise((resolve, reject) => {
     const req = transport(url, {
       method: "GET",
       headers: { "user-agent": "CitableBot/1.0 (+https://citable.app)", accept: "text/html,application/xhtml+xml,text/plain" },
-      lookup: ((...args: unknown[]) => {
-        const callback = args[2] as LookupCallback;
-        callback(null, address.address, address.family);
-      }) as never,
+      lookup: createPinnedLookup(address) as never,
       servername: url.hostname,
     }, (res) => {
       const chunks: Buffer[] = [];
