@@ -8,13 +8,13 @@ vi.mock("openai", () => ({
   },
 }));
 
-import { EMBEDDING_MODEL, embedText, embedTexts } from "@/lib/embedding/embed";
+import { EMBEDDING_DIMENSIONS, EMBEDDING_MODEL, embedText, embedTexts } from "@/lib/embedding/embed";
 
 beforeEach(() => mockCreate.mockReset());
 
 describe("embedTexts", () => {
   it("uses the Vercel AI Gateway embedding model and requests float vectors", async () => {
-    mockCreate.mockResolvedValueOnce({ data: [{ index: 0, embedding: [0.1, 0.2] }] });
+    mockCreate.mockResolvedValueOnce({ data: [{ index: 0, embedding: Array(EMBEDDING_DIMENSIONS).fill(0.1) }] });
     await embedTexts(["a policy paragraph"]);
     expect(mockCreate).toHaveBeenCalledWith({
       model: "openai/text-embedding-3-small",
@@ -26,8 +26,8 @@ describe("embedTexts", () => {
 
   it("returns vectors in input order even if provider results are unordered", async () => {
     mockCreate.mockResolvedValueOnce({ data: [
-      { index: 1, embedding: [0.4, 0.5] },
-      { index: 0, embedding: [0.1, 0.2] },
+      { index: 1, embedding: Array(EMBEDDING_DIMENSIONS).fill(0.4) },
+      { index: 0, embedding: Array(EMBEDDING_DIMENSIONS).fill(0.1) },
     ] });
     const result = await embedTexts(["first", "second"]);
     expect(mockCreate).toHaveBeenCalledWith({
@@ -35,7 +35,7 @@ describe("embedTexts", () => {
       input: ["first", "second"],
       encoding_format: "float",
     });
-    expect(result).toEqual([[0.1, 0.2], [0.4, 0.5]]);
+    expect(result).toEqual([Array(EMBEDDING_DIMENSIONS).fill(0.1), Array(EMBEDDING_DIMENSIONS).fill(0.4)]);
   });
 
   it("rejects empty batches and empty entries", async () => {
@@ -45,16 +45,26 @@ describe("embedTexts", () => {
   });
 
   it("rejects missing, invalid, or inconsistent vectors", async () => {
-    mockCreate.mockResolvedValueOnce({ data: [{ index: 0, embedding: [0.1] }] });
+    mockCreate.mockResolvedValueOnce({ data: [{ index: 0, embedding: Array(EMBEDDING_DIMENSIONS).fill(0.1) }] });
     await expect(embedTexts(["a", "b"])).rejects.toThrow(/incomplete/i);
-    mockCreate.mockResolvedValueOnce({ data: [{ index: 0, embedding: [0.1, Number.NaN] }] });
+    const invalid = Array(EMBEDDING_DIMENSIONS).fill(0.1);
+    invalid[10] = Number.NaN;
+    mockCreate.mockResolvedValueOnce({ data: [{ index: 0, embedding: invalid }] });
     await expect(embedTexts(["a"])).rejects.toThrow(/invalid vector/i);
-    mockCreate.mockResolvedValueOnce({ data: [{ index: 0, embedding: [0.1] }, { index: 1, embedding: [0.1, 0.2] }] });
+    mockCreate.mockResolvedValueOnce({ data: [
+      { index: 0, embedding: Array(EMBEDDING_DIMENSIONS).fill(0.1) },
+      { index: 1, embedding: Array(EMBEDDING_DIMENSIONS - 1).fill(0.2) },
+    ] });
     await expect(embedTexts(["a", "b"])).rejects.toThrow(/inconsistent/i);
   });
 
+  it("rejects a consistent vector size that would not fit the existing pgvector column", async () => {
+    mockCreate.mockResolvedValueOnce({ data: [{ index: 0, embedding: Array(1024).fill(0.1) }] });
+    await expect(embedTexts(["a policy paragraph"])).rejects.toThrow(/requires 1536/i);
+  });
+
   it("supports the single-text helper", async () => {
-    mockCreate.mockResolvedValueOnce({ data: [{ index: 0, embedding: [0.1, 0.2] }] });
-    await expect(embedText("hello world")).resolves.toEqual([0.1, 0.2]);
+    mockCreate.mockResolvedValueOnce({ data: [{ index: 0, embedding: Array(EMBEDDING_DIMENSIONS).fill(0.1) }] });
+    await expect(embedText("hello world")).resolves.toEqual(Array(EMBEDDING_DIMENSIONS).fill(0.1));
   });
 });
