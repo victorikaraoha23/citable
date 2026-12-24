@@ -140,7 +140,7 @@ export async function POST(req: Request): Promise<Response> {
     }
     const vectors: number[][] = [];
     for (let offset = 0; offset < chunks.length; offset += EMBEDDING_BATCH_SIZE) {
-      vectors.push(...await embedTexts(chunks.slice(offset, offset + EMBEDDING_BATCH_SIZE).map((item) => item.text)));
+      vectors.push(...await embedTexts(chunks.slice(offset, offset + EMBEDDING_BATCH_SIZE).map((item) => `Source name: ${record.title}\n\n${item.text}`)));
     }
     if (vectors.length !== chunks.length || vectors.some((vector) => vector.length !== 1536)) {
       throw new Error("The embedding provider returned vectors with an unexpected dimension.");
