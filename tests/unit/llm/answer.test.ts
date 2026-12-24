@@ -84,6 +84,21 @@ describe("generateAnswer", () => {
     expect(result.citations).toHaveLength(0);
   });
 
+
+  it("keeps a non-zero confidence in an uncovered evidence assessment", async () => {
+    mockCreate.mockResolvedValueOnce({
+      choices: [{ message: { content: JSON.stringify({ answer: "", citations: [], confidence: 0.88, covered: false }) } }],
+    });
+
+    const result = await generateAnswer("Does this policy cover international returns?", [
+      { id: "c_2", text: "Returns are accepted within 30 days for domestic orders." },
+    ]);
+
+    expect(result.covered).toBe(false);
+    expect(result.confidence).toBe(0.88);
+    expect(mockCreate.mock.calls[0][0].messages[0].content).toContain("Do not automatically return zero just because covered=false");
+  });
+
   it("throws when LLM returns invalid JSON", async () => {
     mockCreate.mockResolvedValueOnce({
       choices: [

@@ -3,6 +3,7 @@ import { generateAnswer } from "@/lib/llm/answer";
 import { shouldCreateGap } from "@/lib/gaps/detect-gap";
 import { cosineSimilarity } from "@/lib/retrieval/similarity";
 import { verifyCitations } from "@/lib/retrieval/verify-citations";
+import { calculateAssessmentConfidence } from "@/lib/gaps/assessment-confidence";
 import { getDb, chunk as chunkTable, source as sourceTable, question, answer, gap as gapTable, draft as draftTable } from "@/lib/db";
 import { generateDraft } from "@/lib/llm/draft";
 import { eq, and, gte, count, gt, asc, sql } from "drizzle-orm";
@@ -132,13 +133,19 @@ export async function askWorkspaceQuestion(workspaceId: string, questionText: st
   })));
   const citations = verifyCitations(modelResult.citations, retrieved);
   const retrievalScore = scored[0]?.score ?? 0;
-  const evidenceConfidence = Math.max(0, Math.min(1, (retrievalScore + 1) / 2));
-  const confidence = citations.length && modelResult.covered ? Math.min(modelResult.confidence, evidenceConfidence) : 0;
+  const hasVerifiedAnswer = modelResult.covered && citations.length > 0;
+  const confidence = calculateAssessmentConfidence({
+    modelConfidence: modelResult.confidence,
+    covered: modelResult.covered,
+    hasVerifiedCitations: citations.length > 0,
+    hasRetrievedEvidence: scored.length > 0,
+    retrievalScore,
+  });
   const result = {
-    answer: citations.length && modelResult.covered ? modelResult.answer : "",
+    answer: hasVerifiedAnswer ? modelResult.answer : "",
     citations,
     confidence,
-    covered: Boolean(modelResult.covered && citations.length > 0),
+    covered: hasVerifiedAnswer,
   };
   const gapResult = shouldCreateGap(result, scored.map((item) => item.score));
 

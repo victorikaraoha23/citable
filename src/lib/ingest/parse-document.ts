@@ -28,7 +28,9 @@ async function extractDocx(buffer: Buffer): Promise<string> {
 
 async function extractImage(buffer: Buffer): Promise<string> {
   const { createWorker } = await import("tesseract.js");
-  const require = createRequire(import.meta.url);
+  // Turbopack can rewrite import.meta.url to a numeric module id in server bundles.
+  // Anchor resolution to the deployed application root instead.
+  const require = createRequire(path.join(process.cwd(), "package.json"));
   const dataPackage = require.resolve("@tesseract.js-data/eng");
   const langPath = path.join(path.dirname(dataPackage), "4.0.0");
   const worker = await createWorker("eng", 1, {

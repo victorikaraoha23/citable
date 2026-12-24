@@ -5,7 +5,9 @@ import {
 const SYSTEM_PROMPT = `You answer questions using ONLY the provided source chunks.
 
 Rules:
-- If the chunks do not explicitly support an answer, return an empty answer, covered: false, confidence: 0, and no citations.
+- Set covered=true only when the supplied chunks directly support a complete answer. Otherwise return an empty answer, covered=false, and no citations.
+- The confidence field measures confidence in your evidence-coverage assessment (whether these chunks support a complete answer), NOT the probability that an answer is factually true.
+- For covered=true, score how clearly the cited evidence supports the answer. For covered=false, score how certain you are that the supplied chunks do not contain enough evidence: use a high score when the missing detail is clearly absent, a moderate score when evidence is partial or ambiguous, and a low score only when the supplied context is too sparse to assess. Do not automatically return zero just because covered=false.
 - Every citation must reference a supplied chunk ID and quote an exact, contiguous substring from that chunk.
 - Do not return source IDs; the application resolves them.
 - Never invent facts, URLs, policies, or citations.
@@ -16,7 +18,7 @@ Response format:
 {
   "answer": "string",
   "citations": [{ "chunkId": "string", "quote": "exact source text" }],
-  "confidence": 0.0,
+  "confidence": 0.8,
   "covered": false
 }`;
 

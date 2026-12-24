@@ -29,6 +29,7 @@ test.describe("Knowledge-gap review workflow", () => {
 
     await page.goto("/dashboard/gaps");
     await expect(page.getByText("Can annual plans be refunded?")).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: "Gap assessment confidence" })).toHaveAttribute("aria-valuenow", "12");
     await page.getByRole("button", { name: /generate suggested answer/i }).click();
     await expect(page.getByLabel("Title")).toHaveValue("Annual refunds");
     await page.getByLabel("Answer").fill("Annual plans can be refunded within 14 days of purchase.");

@@ -74,7 +74,7 @@ export const answer = pgTable("answer", {
     .notNull()
     .references(() => question.id),
   text: text("text").notNull(),
-  confidence: integer("confidence").notNull(), // 0-100
+  confidence: integer("confidence").notNull(), // 0-100 confidence in evidence coverage assessment
   citations: jsonb("citations").$type<Array<{ chunkId: string; sourceId: string; sourceTitle?: string; anchor?: string | null; quote: string }>>(),
 });
 

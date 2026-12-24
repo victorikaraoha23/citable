@@ -37,7 +37,7 @@ export function Sidebar() {
     window.addEventListener("citable-workspace-change", syncWorkspace);
     return () => window.removeEventListener("citable-workspace-change", syncWorkspace);
   }, [pathname]);
-  return <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-[#e7e9e1] bg-[#fffefa] px-4 pb-5 pt-6 dark:border-white/10 dark:bg-[#111b15] md:flex">
+  return <aside className="fixed inset-y-0 left-0 z-40 hidden h-dvh w-[264px] flex-col overflow-y-auto overscroll-contain border-r border-[#e7e9e1] bg-[#fffefa] px-4 pb-5 pt-6 dark:border-white/10 dark:bg-[#111b15] md:flex">
     <div className="mb-9 flex items-center px-2">
       <Brand href="/dashboard" iconSize={40} />
       <span className="ml-auto rounded-full border border-[#e5e9df] px-2 py-1 text-[8px] font-bold uppercase tracking-[.14em] text-[#778278] dark:border-white/10 dark:text-[#aab6ad]">Beta</span>
