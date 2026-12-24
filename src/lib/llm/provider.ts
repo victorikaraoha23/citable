@@ -5,7 +5,9 @@ import { getVercelOidcToken } from "@vercel/oidc";
 export const AI_GATEWAY_BASE_URL = "https://ai-gateway.vercel.sh/v1";
 export const DEFAULT_CHAT_MODEL = "google/gemini-2.5-flash-lite";
 export const DEFAULT_VISION_MODEL = "google/gemini-2.5-flash-lite";
-export const DEFAULT_EMBEDDING_MODEL = "openai/text-embedding-3-small";
+// Gemini Embedding 001 is eligible for AI Gateway's free tier and supports
+// Matryoshka output dimensions, allowing a drop-in 1536-dimensional index.
+export const DEFAULT_EMBEDDING_MODEL = "google/gemini-embedding-001";
 
 export function getChatModel(): string {
   return process.env.AI_GATEWAY_CHAT_MODEL || DEFAULT_CHAT_MODEL;
