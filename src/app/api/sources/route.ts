@@ -5,12 +5,13 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import { extractSourceText } from "@/lib/ingest/parse-source";
-import { fetchUrlText } from "@/lib/ingest/fetch-url";
 import { MAX_PDF_BYTES } from "@/lib/ingest/parse-pdf";
 import { chunkText } from "@/lib/chunk-text";
 import { embedTexts } from "@/lib/embedding/embed";
-import { getDb, source, chunk } from "@/lib/db";
+import { getDb, source, chunk, processingJob } from "@/lib/db";
 import { eq } from "drizzle-orm";
+import { enqueueIngestion } from "@/lib/queue/qstash";
+import { validateCrawlUrl } from "@/lib/ingest/website-crawler";
 
 const MAX_TEXT_BYTES = 2_000_000;
 const MAX_URL_LENGTH = 2048;
@@ -66,9 +67,35 @@ export async function POST(req: Request): Promise<Response> {
       const content = typeof body.content === "string" ? body.content : "";
       if (kind === "url") {
         if (!content || content.length > MAX_URL_LENGTH) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Enter a valid website URL." } }, { status: 400 });
-        const fetched = await fetchUrlText(content);
-        title = title || fetched.title;
-        rawText = `Source URL: ${fetched.canonicalUrl}\n\n${fetched.text}`;
+        const canonicalUrl = await validateCrawlUrl(content);
+        const db = getDb();
+        const created = await db.transaction(async (tx) => {
+          const [record] = await tx.insert(source).values({
+            workspaceId,
+            title: title.trim().slice(0, 180) || new URL(canonicalUrl).hostname,
+            kind: "website",
+            rawText: "",
+            canonicalUrl,
+            status: "queued",
+            extractionMetadata: { provider: "local-crawler", pageLimit: 20 },
+          }).returning();
+          if (!record) throw new Error("Website source could not be created.");
+          const [job] = await tx.insert(processingJob).values({
+            workspaceId, sourceId: record.id, type: "ingest", status: "queued",
+          }).returning();
+          if (!job) throw new Error("Website ingestion job could not be created.");
+          return { record, job };
+        });
+        try {
+          await enqueueIngestion(created.job.id);
+        } catch (error) {
+          await db.delete(source).where(eq(source.id, created.record.id));
+          throw error;
+        }
+        return NextResponse.json({
+          source: { id: created.record.id, title: created.record.title, kind: "website", status: "queued" },
+          pageLimit: 20,
+        }, { status: 202 });
       } else {
         if (!["md", "draft"].includes(kind) || !content.trim() || Buffer.byteLength(content, "utf8") > MAX_TEXT_BYTES) {
           return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Add Markdown or draft text (maximum 2 MB)." } }, { status: 400 });

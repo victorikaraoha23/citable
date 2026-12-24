@@ -2,7 +2,7 @@
 
 ## Current product architecture
 
-Citable is a single Next.js/TypeScript application using WorkOS AuthKit, Neon PostgreSQL, Drizzle, Vercel AI Gateway and Vercel. It retains the existing synchronous Markdown, pasted-text and single-page URL import path. Binary document ingestion is moving to a separate asynchronous path so large uploads and AI extraction do not run inside the browser's upload request.
+Citable is a single Next.js/TypeScript application using WorkOS AuthKit, Neon PostgreSQL, Drizzle, Vercel AI Gateway and Vercel. Website and file ingestion use the existing asynchronous QStash job pipeline. Markdown and pasted text remain on the lightweight synchronous path; website crawling and binary parsing run in the ingestion worker.
 
 ## Decisions
 
@@ -11,19 +11,19 @@ Citable is a single Next.js/TypeScript application using WorkOS AuthKit, Neon Po
 - **Metadata and retrieval:** Neon PostgreSQL + Drizzle + pgvector. Keep the legacy JSON embedding column until a separately tested retrieval cutover.
 - **Private file storage:** Upstash Blob private bucket **citable-sources**. Browser uploads go directly to the private bucket using short-lived signed uploads. The app stores only the object key and metadata in Postgres. The bucket token is server-only.
 - **Background jobs:** Upstash QStash delivers signed, retryable HTTP messages to a Node.js route on Vercel. The Postgres processing_job row is the durable application record; QStash is the delivery mechanism. The worker is idempotent and handles at-least-once delivery.
-- **Extraction:** pdf-parse for selectable-text PDFs, Mammoth for DOCX, Vercel AI Gateway multimodal model for PNG/JPEG/WebP images. The model is configurable through AI_GATEWAY_VISION_MODEL. Scanned PDF OCR is not included in this phase.
-- **Web content:** Keep the existing pinned-DNS, redirect-checked public URL fetcher for single-page imports. Use Firecrawl for a later multi-page crawl feature, with strict per-workspace page/depth quotas and independent SSRF protections.
+- **Extraction:** Parse PDF locally with pdf-parse, DOCX with Mammoth, PPTX/XLSX with officeParser, and images with Tesseract.js using bundled English traineddata. No parsing or OCR API credentials are required. Scanned PDF OCR remains unsupported in this implementation.
+- **Web content:** Use the in-process same-origin crawler built on the pinned-DNS public URL fetcher. It discovers links from fetched HTML, crawls up to 20 pages / depth 3 / 2 MB total text, rejects external hosts and preserves each page URL. It does not require Firecrawl or a browser API.
 - **AI agent:** Use the Vercel AI SDK in the existing Next.js application for typed generation, structured output, tool calling and streaming. Do not migrate the product to LangChain/LangGraph or a separate agent runtime. The agent receives narrow, server-defined tools and workspace-scoped retrieval results; it never gets arbitrary SQL, unrestricted network access or source mutation tools.
-- **Primary AI provider:** Vercel AI Gateway for chat answers, draft generation, image extraction and embeddings. Use the OpenAI-compatible endpoint with the existing OpenAI SDK to minimize migration risk; authenticate each invocation with Vercel OIDC on Vercel or AI_GATEWAY_API_KEY locally. Set Gateway zeroDataRetention routing on chat and vision calls so only eligible providers can receive customer content.
-- **Default chat and vision model:** google/gemini-2.5-flash-lite. It is inexpensive, supports structured output and vision, and its Vertex endpoint advertises audited zero-data-retention and no-training. Keep model IDs configurable.
+- **Primary AI provider:** Vercel AI Gateway for chat answers, draft generation and embeddings. Use the OpenAI-compatible endpoint with the existing OpenAI SDK to minimize migration risk; authenticate each invocation with Vercel OIDC on Vercel or AI_GATEWAY_API_KEY locally. Set Gateway zeroDataRetention routing on chat calls so only eligible providers can receive customer content.
+- **Default chat model:** google/gemini-2.5-flash-lite. It is inexpensive, supports structured output and vision, and its Vertex endpoint advertises audited zero-data-retention and no-training. Keep model IDs configurable.
 - **Embeddings:** google/gemini-embedding-001 through AI Gateway, with dimensions explicitly set to 1,536 to preserve the existing pgvector(1536) schema. This model is included in AI Gateway's free tier monthly credits and supports Matryoshka dimensions; changing the embedding model still requires re-embedding the corpus if any sources have already been indexed.
 - **Fallback:** OpenRouter is optional and disabled by default. Enable only with OPENROUTER_FALLBACK_ENABLED=true and a server-side key after accepting its data-handling terms. Fall back only for network, timeout, 408, 409, 429 and 5xx failures, not authentication, billing or invalid-request errors.
 - **NVIDIA free model:** nvidia/nemotron-3.5-lightning-free is available at zero listed inference price, but its endpoint does not advertise no-training or zero-data-retention. Do not route customer workspace content to it by default. It may be used for non-sensitive evaluations after a separate data-handling decision.
 
 ## Ingestion flow
 
-1. The authenticated user selects a workspace and uploads PDF, DOCX, PNG, JPEG or WebP.
-2. The upload handler checks the WorkOS identity, workspace ownership, allowed MIME type, filename, and size before it signs anything.
+1. The authenticated user selects a workspace and imports a website (up to 20 pages), uploads PDF, DOCX, PPTX, XLSX, PNG, JPEG or WebP, or pastes Markdown/text.
+2. The upload handler checks the WorkOS identity, workspace ownership, allowed MIME type, filename, and size before it signs anything. Website imports create a durable source/job and are crawled asynchronously by the local crawler.
 3. The browser sends file bytes directly to the private Blob bucket. No binary file is proxied through a Vercel request body.
 4. Completion creates one source row and one processing_job row in Postgres, then publishes a QStash message with a stable deduplication ID.
 5. The worker verifies the QStash signature, claims the job, retrieves the original file from private storage, verifies the size and file signature, and extracts text.
@@ -57,7 +57,7 @@ Citable is a single Next.js/TypeScript application using WorkOS AuthKit, Neon Po
 
 - **Phase 1:** Additive DB foundation for source metadata, sections, jobs, agent configuration and a nullable pgvector column.
 - **Phase 2:** Private Blob storage, authenticated direct uploads, QStash job delivery, document extraction, normalized sections, embeddings and processing states.
-- **Phase 3:** Firecrawl multi-page website crawling, sitemap discovery, page-level provenance, scanned PDF OCR and stronger document parsers.
+- **Phase 3:** Add incremental website refresh, configurable path filters, richer page-level progress and production crawl QA.
 - **Phase 4:** Backfill legacy JSON embeddings into pgvector, validate vector dimensions, add a measured vector index and cut retrieval over behind tests.
 - **Phase 5:** Workspace agent instruction UI/API, typed AI SDK tools, evidence-only answers, citation validation and gap behavior.
 - **Phase 6:** End-to-end production QA: cross-tenant isolation, malicious files, retries, duplicate imports, source deletion, conflicting evidence, unsupported questions and usage quotas.
@@ -72,9 +72,16 @@ Set these as server-side environment variables (never NEXT_PUBLIC_). For local d
 - APP_URL — canonical public origin, e.g. https://citable-eosin.vercel.app (no path); use http://localhost:3000 with the local QStash dev server.
 - AI_GATEWAY_API_KEY — optional on Vercel when project OIDC is enabled; required for local development unless a Vercel OIDC token is loaded.
 - AI_GATEWAY_CHAT_MODEL — defaults to google/gemini-2.5-flash-lite.
-- AI_GATEWAY_VISION_MODEL — defaults to google/gemini-2.5-flash-lite.
 - AI_GATEWAY_EMBEDDING_MODEL — defaults to google/gemini-embedding-001 (1,536 dimensions).
 - OPENROUTER_FALLBACK_ENABLED — defaults to false. Set true only when the OpenRouter fallback is approved.
 - OPENROUTER_API_KEY and OPENROUTER_FALLBACK_*_MODEL — required only when the fallback is enabled.
 
 Do not commit these values or add them to client-side bundles.
+
+
+## Local website and document extraction
+
+- Website imports run in the existing QStash ingestion worker. The local crawler follows same-origin links only, with a 20-page cap, depth 3, 2 MB extracted-text cap and a 48-second crawl budget. Each page retains its canonical URL for citations. DNS resolution is pinned and every redirect is revalidated by the shared fetcher.
+- PDF and DOCX use the existing local parsers. PPTX/XLSX use the MIT-licensed officeParser package. Images use Tesseract.js with English traineddata bundled in the application; OCR does not call a hosted model.
+- Parsing and crawling require no Firecrawl or Unstructured API keys. Embeddings and chat remain on the existing Vercel AI Gateway; those are separate from parsing and crawling.
+- Static HTML crawling cannot execute arbitrary client-side JavaScript. Pages whose content is only rendered in a browser may return incomplete text; a headless browser can be evaluated later as an optional, self-hosted worker capability.

@@ -9,6 +9,7 @@ import { extractDocument } from "@/lib/ingest/parse-document";
 import { normalizeSections } from "@/lib/ingest/sections";
 import { chunkText } from "@/lib/chunk-text";
 import { embedTexts } from "@/lib/embedding/embed";
+import { crawlWebsite } from "@/lib/ingest/website-crawler";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -94,17 +95,47 @@ export async function POST(req: Request): Promise<Response> {
 
   try {
     const [record] = await db.select().from(source).where(and(eq(source.id, lockedJob.sourceId), eq(source.workspaceId, lockedJob.workspaceId))).limit(1);
-    if (!record || !record.storageKey) throw new Error("The uploaded source could not be found.");
-    const object = await getSourceBucket().get(record.storageKey);
-    const buffer = Buffer.from(await new Response(object.body).arrayBuffer());
-    if (buffer.length !== record.byteSize) throw new Error("The stored file size does not match the uploaded file.");
-    const digest = createHash("sha256").update(buffer).digest("hex");
-    const extracted = await extractDocument(buffer, record.mimeType || object.contentType, record.originalFilename || record.title);
-    const sections = normalizeSections(extracted.text);
-    if (!sections.length) throw new Error("No readable sections were found in this source.");
-
-    const chunks = chunkText(extracted.text, 400, 50);
-    if (!chunks.length || chunks.length > MAX_CHUNKS) {
+    if (!record) throw new Error("The source record could not be found.");
+    let extracted: { kind: string; text: string; extractionMethod: string; mimeType: string | null };
+    let sections: Array<{ ordinal: number; title: string | null; headingPath: string[]; content: string; url?: string }>;
+    let chunks: Array<{ ordinal: number; text: string; url?: string }>;
+    if (record.kind === "website") {
+      if (!record.canonicalUrl) throw new Error("The website URL is missing.");
+      const metadata = record.extractionMetadata && typeof record.extractionMetadata === "object"
+        ? record.extractionMetadata as Record<string, unknown> : {};
+      const crawl = await crawlWebsite(record.canonicalUrl, 20);
+      await db.update(source).set({
+        extractionMetadata: { ...metadata, provider: "local-crawler", pageLimit: 20, crawlErrors: crawl.errors.slice(0, 20) },
+      }).where(eq(source.id, record.id));
+      const pageSections = crawl.pages.flatMap((page) =>
+        normalizeSections(page.markdown).map((section) => ({ ...section, url: page.url })),
+      );
+      const pageChunks = crawl.pages.flatMap((page) =>
+        chunkText("# " + page.title + "\n\nSource URL: " + page.url + "\n\n" + page.markdown, 400, 50)
+          .map((item) => ({ ...item, url: page.url })),
+      );
+      if (pageSections.length > 250) throw new Error("This website has too many sections for one import. Import a smaller section of the site.");
+      sections = pageSections.map((section, ordinal) => ({ ...section, ordinal }));
+      chunks = pageChunks.map((item, ordinal) => ({ ...item, ordinal }));
+      extracted = {
+        kind: "website",
+        text: crawl.pages.map((page) => "# " + page.title + "\nSource URL: " + page.url + "\n\n" + page.markdown).join("\n\n---\n\n"),
+        extractionMethod: "local-same-origin-crawler",
+        mimeType: "text/markdown",
+      };
+      if (chunks.length > MAX_CHUNKS) throw new Error("This website has more content than the current import limit. Import a smaller section of the site.");
+    } else {
+      if (!record.storageKey) throw new Error("The uploaded source could not be found.");
+      const object = await getSourceBucket().get(record.storageKey);
+      const buffer = Buffer.from(await new Response(object.body).arrayBuffer());
+      if (buffer.length !== record.byteSize) throw new Error("The stored file size does not match the uploaded file.");
+      extracted = await extractDocument(buffer, record.mimeType || object.contentType, record.originalFilename || record.title);
+      sections = normalizeSections(extracted.text);
+      chunks = chunkText(extracted.text, 400, 50);
+    }
+    if (!sections.length || !chunks.length) throw new Error("No readable sections were found in this source.");
+    const digest = createHash("sha256").update(extracted.text).digest("hex");
+    if (chunks.length > MAX_CHUNKS) {
       throw new Error("This document is too large to index in one import. Split it into smaller documents.");
     }
     const vectors: number[][] = [];
@@ -124,6 +155,7 @@ export async function POST(req: Request): Promise<Response> {
         title: section.title,
         headingPath: section.headingPath,
         content: section.content,
+        url: section.url || null,
         metadata: { extractionMethod: extracted.extractionMethod },
       })));
       await tx.insert(chunk).values(chunks.map((item, index) => ({
@@ -132,18 +164,24 @@ export async function POST(req: Request): Promise<Response> {
         text: item.text,
         embedding: JSON.stringify(vectors[index]),
         embeddingVector: vectors[index],
-        anchor: `source-${record.id}#chunk-${item.ordinal}`,
+        anchor: item.url || `source-${record.id}#chunk-${item.ordinal}`,
       })));
       await tx.update(source).set({
         rawText: extracted.text,
         kind: extracted.kind,
         mimeType: extracted.mimeType,
+        canonicalUrl: record.canonicalUrl,
         contentHash: digest,
         extractionMetadata: {
           extractionMethod: extracted.extractionMethod,
           sectionCount: sections.length,
           chunkCount: chunks.length,
           originalMimeType: record.mimeType,
+          ...(record.kind === "website" ? {
+            provider: "local-crawler",
+            pageCount: [...new Set(sections.map((section) => section.url).filter(Boolean))].length,
+            pageUrls: [...new Set(sections.map((section) => section.url).filter((url): url is string => Boolean(url)))],
+          } : {}),
         },
         processedAt: new Date(),
         status: "ready",
@@ -174,7 +212,7 @@ export async function POST(req: Request): Promise<Response> {
         await tx.update(source).set({
           status: "failed",
           errorCode: "INGESTION_FAILED",
-          errorMessage: "Citable could not process this file. Check the file and try importing it again.",
+          errorMessage: "Citable could not process this source. Check the URL or file and try importing it again.",
         }).where(eq(source.id, lockedJob!.sourceId));
       }
     });
