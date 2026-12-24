@@ -46,7 +46,7 @@ export async function generateAnswer(question: string, chunks: SourceChunk[]): P
   const response = await withOpenRouterFallback(
     async () => (await getAIGatewayClient()).chat.completions.create({
       model: getChatModel(), temperature: 0, response_format: { type: "json_object" },
-      ...{ providerOptions: { gateway: { only: ["vertex"] } } }, messages,
+      ...{ providerOptions: { gateway: { zeroDataRetention: true } } }, messages,
     }),
     async () => getOpenRouterFallbackClient().chat.completions.create({
       model: process.env.OPENROUTER_FALLBACK_CHAT_MODEL || "google/gemini-2.5-flash-lite",
