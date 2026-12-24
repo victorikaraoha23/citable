@@ -33,10 +33,6 @@ const sourceUpload = uploadRoute<UploadContext>()({
     if (file.size <= 0 || file.size > (isPdf ? 4 : 10) * 1024 * 1024) throw new BlobError("too_large");
     const name = file.name.trim();
     if (!name || name.length > 240 || name.includes("/") || name.includes("\\")) throw new BlobError("invalid_input");
-    const isImage = file.type.startsWith("image/") || /\.(png|jpe?g|webp)$/i.test(name);
-    if (isImage && !process.env.OPENROUTER_VISION_MODEL) {
-      throw new BlobError("invalid_input", { message: "Image extraction is not configured yet. Please try a PDF or DOCX file." });
-    }
     return {
       path: uniquePath`workspaces/${input.workspaceId}/${name}`,
       state: {
