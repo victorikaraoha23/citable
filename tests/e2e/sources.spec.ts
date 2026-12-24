@@ -93,6 +93,37 @@ test.describe("Source library", () => {
     await expect(page.getByLabel(/document content/i)).toHaveValue("Customers can contact support at help@example.com.");
   });
 
+  test("opens source details and retries a failed source", async ({ page }) => {
+    let retried = false;
+    await page.route("**/api/sources?**", route => route.fulfill({ json: { sources: [{
+      id: "failed-source", title: "prismbyte.site", kind: "website", status: retried ? "queued" : "failed",
+      addedAt: new Date().toISOString(), errorCode: "INGESTION_FAILED",
+      errorMessage: "Citable could not read this website. Check that the URL is public, does not require sign-in, and allows automated requests.",
+      canonicalUrl: "https://prismbyte.site",
+    }] } }));
+    await page.route("**/api/sources/failed-source/retry?**", async route => {
+      retried = true;
+      return route.fulfill({ status: 202, json: { ok: true, status: "queued" } });
+    });
+    await page.goto("/dashboard/sources");
+    await page.getByRole("button", { name: /prismbyte\.site.*needs attention/i }).click();
+    await expect(page.getByRole("alert")).toContainText("Check that the URL is public");
+    await page.getByRole("button", { name: "Retry processing" }).click();
+    await expect(page.getByText("prismbyte.site was queued for processing again.")).toBeVisible();
+  });
+
+  test("allows selecting multiple files in one batch", async ({ page }) => {
+    await page.goto("/dashboard/sources");
+    await page.getByRole("button", { name: /file \(pdf/i }).click();
+    const input = page.locator('input[type="file"]');
+    await expect(input).toHaveAttribute("multiple", "");
+    await input.setInputFiles([
+      { name: "one.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 one") },
+      { name: "two.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 two") },
+    ]);
+    await expect(page.getByText("2 files selected")).toBeVisible();
+  });
+
   test("shows a retry state when the source list cannot be loaded", async ({ page }) => {
     let attempts = 0;
     await page.route("**/api/sources?**", route => {

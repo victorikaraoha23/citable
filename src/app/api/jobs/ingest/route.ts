@@ -209,10 +209,14 @@ export async function POST(req: Request): Promise<Response> {
         updatedAt: new Date(),
       }).where(eq(processingJob.id, lockedJob!.id));
       if (exhausted) {
+        const [failedSource] = await tx.select({ kind: source.kind }).from(source).where(eq(source.id, lockedJob!.sourceId)).limit(1);
+        const isWebsite = failedSource?.kind === "website";
         await tx.update(source).set({
           status: "failed",
           errorCode: "INGESTION_FAILED",
-          errorMessage: "Citable could not process this source. Check the URL or file and try importing it again.",
+          errorMessage: isWebsite
+            ? "Citable could not read this website. Check that the URL is public, does not require sign-in, and allows automated requests."
+            : "Citable could not read or index this file. Check that it is a supported format and contains readable text, then try again.",
         }).where(eq(source.id, lockedJob!.sourceId));
       }
     });

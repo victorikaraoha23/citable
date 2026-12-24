@@ -24,7 +24,7 @@ export async function GET(req: Request): Promise<Response> {
     const workspaceId = new URL(req.url).searchParams.get("workspaceId");
     if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required" } }, { status: 400 });
     if (!(await hasWorkspaceAccess(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
-    const rows = await getDb().select({ id: source.id, title: source.title, kind: source.kind, addedAt: source.addedAt, status: source.status }).from(source).where(eq(source.workspaceId, workspaceId)).orderBy(source.addedAt);
+    const rows = await getDb().select({ id: source.id, title: source.title, kind: source.kind, addedAt: source.addedAt, status: source.status, errorCode: source.errorCode, errorMessage: source.errorMessage, canonicalUrl: source.canonicalUrl, processedAt: source.processedAt }).from(source).where(eq(source.workspaceId, workspaceId)).orderBy(source.addedAt);
     return NextResponse.json({ sources: rows });
   } catch (err) {
     console.error("Sources API failed:", err);
