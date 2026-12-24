@@ -138,4 +138,29 @@ test.describe("Source library", () => {
     await expect(page.getByText("Your library is empty")).toBeVisible();
   });
 
+  test("removes a source from the library and calls the workspace-scoped delete API", async ({ page }) => {
+    let removed = false;
+    await page.route("**/api/sources?**", route => route.fulfill({
+      json: { sources: removed ? [] : [{
+        id: "source-to-remove",
+        title: "Old refund policy",
+        kind: "md",
+        status: "ready",
+        addedAt: new Date().toISOString(),
+      }] },
+    }));
+    await page.route("**/api/sources/source-to-remove?**", async route => {
+      expect(route.request().method()).toBe("DELETE");
+      expect(route.request().url()).toContain("workspaceId=");
+      removed = true;
+      return route.fulfill({ json: { ok: true, storageCleanupPending: false } });
+    });
+    page.on("dialog", dialog => dialog.accept());
+    await page.goto("/dashboard/sources");
+    await page.getByRole("button", { name: /old refund policy.*ready/i }).click();
+    await page.getByRole("button", { name: "Remove source" }).click();
+    await expect(page.getByText("Old refund policy was removed from your sources.")).toBeVisible();
+    await expect(page.getByText("Your library is empty")).toBeVisible();
+  });
+
 });
