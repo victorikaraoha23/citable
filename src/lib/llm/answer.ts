@@ -1,4 +1,6 @@
-import { getOpenRouter } from "@/lib/llm/openrouter";
+import {
+  getAIGatewayClient, getChatModel, getOpenRouterFallbackClient, withOpenRouterFallback,
+} from "@/lib/llm/provider";
 
 const SYSTEM_PROMPT = `You answer questions using ONLY the provided source chunks.
 
@@ -37,16 +39,20 @@ export async function generateAnswer(question: string, chunks: SourceChunk[]): P
   }
 
   const context = chunks.map((chunk) => `[chunk_id=${chunk.id}]\n${chunk.text}`).join("\n\n");
-  const openai = getOpenRouter();
-  const response = await openai.chat.completions.create({
-    model: "google/gemini-2.0-flash-001",
-    temperature: 0,
-    response_format: { type: "json_object" },
-    messages: [
-      { role: "system", content: SYSTEM_PROMPT },
-      { role: "user", content: `Source chunks:\n${context}\n\nQuestion: ${question}` },
-    ],
-  });
+  const messages = [
+    { role: "system" as const, content: SYSTEM_PROMPT },
+    { role: "user" as const, content: `Source chunks:\n${context}\n\nQuestion: ${question}` },
+  ];
+  const response = await withOpenRouterFallback(
+    async () => (await getAIGatewayClient()).chat.completions.create({
+      model: getChatModel(), temperature: 0, response_format: { type: "json_object" },
+      ...{ providerOptions: { gateway: { zeroDataRetention: true } } }, messages,
+    }),
+    async () => getOpenRouterFallbackClient().chat.completions.create({
+      model: process.env.OPENROUTER_FALLBACK_CHAT_MODEL || "google/gemini-2.5-flash-lite",
+      temperature: 0, response_format: { type: "json_object" }, messages,
+    }),
+  );
 
   const content = response.choices[0]?.message?.content;
   if (!content) throw new Error("LLM returned empty response");

@@ -50,6 +50,8 @@ describe("generateAnswer", () => {
 
     expect(mockCreate).toHaveBeenCalledTimes(1);
     const callArgs = mockCreate.mock.calls[0][0];
+    expect(callArgs.model).toBe("google/gemini-2.5-flash-lite");
+    expect(callArgs.providerOptions.gateway.zeroDataRetention).toBe(true);
     expect(callArgs.messages[1].content).toContain("How do I export my data?");
     expect(callArgs.messages[1].content).toContain("Settings → Data → Export");
     expect(result.answer).toBe("You can export data as CSV from Settings → Data.");

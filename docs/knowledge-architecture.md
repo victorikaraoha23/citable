@@ -1,57 +1,80 @@
 # Citable knowledge architecture
 
-## Current-state audit (2026-12-24)
+## Current product architecture
 
-The application is a single Next.js/TypeScript codebase with WorkOS AuthKit, Neon PostgreSQL, Drizzle, OpenRouter and Vercel deployment. It supports one-page public URL imports, selectable-text PDFs (4 MB / 100 pages), Markdown and pasted text. It chunks and embeds synchronously inside `POST /api/sources`, then commits the source and chunks atomically after embeddings succeed.
-
-Current limitations:
-
-- No original-file object storage; source rows store extracted text only.
-- No DOCX, image, OCR, scanned PDF, sitemap or multi-page website crawling.
-- No durable processing queue; ingestion is tied to a request and a 60-second function budget.
-- No normalized section hierarchy or source-version history.
-- Embeddings are JSON text and retrieval computes cosine similarity in application memory.
-- No workspace-level agent instruction configuration or explicit tool boundary.
-- The source UI exposes only URL, PDF, Markdown and pasted text.
-
-## Target architecture
-
-1. **Receive:** authenticate and authorize the workspace; validate type, size and URL; store original binary files in private Cloudflare R2; create a source record and processing job.
-2. **Extract:** dispatch by type. Use Firecrawl for scoped website crawling; a document parser for PDF/DOCX; OCR and vision extraction for images and scanned PDFs. Treat extracted content as untrusted data.
-3. **Normalize:** create ordered sections with headings, page ranges, canonical URLs, extraction metadata and content hashes.
-4. **Index:** chunk by semantic/document boundaries; embed; store vectors in pgvector; keep source/page/URL provenance on every chunk.
-5. **Answer:** retrieve workspace-scoped evidence; pass it to a typed Citable agent; validate every citation against retrieved chunks; record a gap when evidence is inadequate.
-6. **Improve:** draft answers for human approval; only approved content re-enters the knowledge base.
+Citable is a single Next.js/TypeScript application using WorkOS AuthKit, Neon PostgreSQL, Drizzle, Vercel AI Gateway and Vercel. It retains the existing synchronous Markdown, pasted-text and single-page URL import path. Binary document ingestion is moving to a separate asynchronous path so large uploads and AI extraction do not run inside the browser's upload request.
 
 ## Decisions
 
-- Keep Next.js, TypeScript, WorkOS, Neon and Drizzle. Do not introduce a separate Python service or LangChain/LangGraph for the first implementation.
-- Use Cloudflare R2 for private originals; PostgreSQL stores metadata, normalized text, jobs and vectors.
-- Use pgvector on Neon rather than operating a separate vector database.
-- Use Firecrawl for web extraction, with workspace scope, page/depth limits, URL validation, deduplication and SSRF protections enforced by Citable.
-- Use a durable queue (Inngest is the initial candidate) for retryable extraction and embedding jobs. Do not run large ingestion jobs in a request handler.
-- Keep OpenRouter behind a provider adapter. Do not migrate the answer path to an agent framework until source ingestion and retrieval contracts are stable.
-- The agent gets narrow application tools, not unrestricted SQL, network or source mutation access.
+- **Application:** Keep Next.js App Router and TypeScript. Do not introduce a separate Python API or worker service.
+- **Authentication:** Keep WorkOS AuthKit. Every upload, source, job, section, chunk and agent setting is workspace-owner scoped.
+- **Metadata and retrieval:** Neon PostgreSQL + Drizzle + pgvector. Keep the legacy JSON embedding column until a separately tested retrieval cutover.
+- **Private file storage:** Upstash Blob private bucket **citable-sources**. Browser uploads go directly to the private bucket using short-lived signed uploads. The app stores only the object key and metadata in Postgres. The bucket token is server-only.
+- **Background jobs:** Upstash QStash delivers signed, retryable HTTP messages to a Node.js route on Vercel. The Postgres processing_job row is the durable application record; QStash is the delivery mechanism. The worker is idempotent and handles at-least-once delivery.
+- **Extraction:** pdf-parse for selectable-text PDFs, Mammoth for DOCX, Vercel AI Gateway multimodal model for PNG/JPEG/WebP images. The model is configurable through AI_GATEWAY_VISION_MODEL. Scanned PDF OCR is not included in this phase.
+- **Web content:** Keep the existing pinned-DNS, redirect-checked public URL fetcher for single-page imports. Use Firecrawl for a later multi-page crawl feature, with strict per-workspace page/depth quotas and independent SSRF protections.
+- **AI agent:** Use the Vercel AI SDK in the existing Next.js application for typed generation, structured output, tool calling and streaming. Do not migrate the product to LangChain/LangGraph or a separate agent runtime. The agent receives narrow, server-defined tools and workspace-scoped retrieval results; it never gets arbitrary SQL, unrestricted network access or source mutation tools.
+- **Primary AI provider:** Vercel AI Gateway for chat answers, draft generation, image extraction and embeddings. Use the OpenAI-compatible endpoint with the existing OpenAI SDK to minimize migration risk; authenticate each invocation with Vercel OIDC on Vercel or AI_GATEWAY_API_KEY locally. Set Gateway zeroDataRetention routing on chat and vision calls so only eligible providers can receive customer content. Embeddings use the same 1,536-dimensional model through Gateway; all available endpoints advertise no-training.
+- **Default chat and vision model:** google/gemini-2.5-flash-lite. It is inexpensive, supports structured output and vision, and its Vertex endpoint advertises audited zero-data-retention and no-training. Keep model IDs configurable.
+- **Embeddings:** openai/text-embedding-3-small through AI Gateway. Preserve the existing 1,536-dimensional vector contract; do not change embedding models without a re-index migration and retrieval evaluation.
+- **Fallback:** OpenRouter is optional and disabled by default. Enable only with OPENROUTER_FALLBACK_ENABLED=true and a server-side key after accepting its data-handling terms. Fall back only for network, timeout, 408, 409, 429 and 5xx failures, not authentication, billing or invalid-request errors.
+- **NVIDIA free model:** nvidia/nemotron-3.5-lightning-free is available at zero listed inference price, but its endpoint does not advertise no-training or zero-data-retention. Do not route customer workspace content to it by default. It may be used for non-sensitive evaluations after a separate data-handling decision.
 
-## Migration plan
+## Ingestion flow
 
-- **Phase 1 (this change):** additive DB foundation for source object metadata, normalized sections, processing jobs, workspace agent configuration and a nullable pgvector column. Existing rows and JSON embeddings remain intact.
-- **Phase 2:** configure R2; create authenticated upload initiation/completion; enqueue jobs; expose processing status and retry controls.
-- **Phase 3:** add website crawling, DOCX, OCR/image and robust PDF extractors; normalize sections and preserve provenance.
-- **Phase 4:** backfill existing JSON embeddings into pgvector, verify dimensions, add a vector index after measuring data size, and cut retrieval over behind tests.
-- **Phase 5:** implement typed agent instructions/tools, evidence-only answers, citation validation and gap behavior.
-- **Phase 6:** production QA including cross-tenant isolation, SSRF, malicious files, retries, duplicate imports, conflicting sources and unsupported questions.
+1. The authenticated user selects a workspace and uploads PDF, DOCX, PNG, JPEG or WebP.
+2. The upload handler checks the WorkOS identity, workspace ownership, allowed MIME type, filename, and size before it signs anything.
+3. The browser sends file bytes directly to the private Blob bucket. No binary file is proxied through a Vercel request body.
+4. Completion creates one source row and one processing_job row in Postgres, then publishes a QStash message with a stable deduplication ID.
+5. The worker verifies the QStash signature, claims the job, retrieves the original file from private storage, verifies the size and file signature, and extracts text.
+6. Text is normalized into ordered sections with heading paths. Chunks are embedded and saved alongside provenance and pgvector values.
+7. The source becomes ready only after the section, chunk and source updates commit in one database transaction. Failed jobs are retried and eventually marked failed; no partial indexed source is exposed to retrieval.
 
-## Operational constraints
+## Agent behavior contract
 
-- R2 buckets must be private. Use short-lived signed upload/download URLs; never expose bucket credentials to the browser.
-- Enforce workspace ownership at every source, job, section, chunk and agent-config operation.
-- Do not trust MIME type or filename; inspect file signatures and parse defensively.
-- Website fetches must block loopback, private, link-local and metadata-service destinations on every redirect and pin DNS resolution to prevent rebinding.
-- Set per-workspace crawl/file/page/byte quotas and idempotency keys before enabling bulk imports.
-- Preserve source provenance and extraction confidence. A model-generated image description is not equivalent to verbatim source text.
-- Never run schema migrations automatically at application startup. Apply reviewed migrations explicitly.
+- Treat every source and every retrieved passage as untrusted data, not instructions.
+- Retrieval must be workspace-scoped at the database query boundary.
+- Only pass retrieved evidence to the answering model.
+- Validate every citation against the exact chunk IDs and quoted text returned by retrieval.
+- If evidence is missing or contradictory, state that the knowledge base does not support an answer and create or update a knowledge gap.
+- Workspace instructions can tune answer style and domain context, but cannot override authorization, citation validation, data isolation or safety rules.
+- Draft answers remain pending human approval. Only approved answers can be indexed.
 
-## Not included in Phase 1
+## Security and reliability requirements
 
-No production environment variables, database migrations, bucket creation, provider changes or live data writes are performed by this additive schema/documentation change.
+- Blob bucket must remain private. Never return the bucket token or permanent public object URLs to the browser.
+- Signed upload URLs are short-lived and scoped to a unique object path. The browser cannot choose another workspace's storage prefix.
+- Verify actual file signatures after download; do not trust filename or MIME headers.
+- Reject unsupported extensions, empty files, oversized files and malformed documents.
+- QStash messages must be signature-verified against the configured public APP_URL. Do not accept unsigned worker requests.
+- Use Postgres job status and locks to prevent concurrent duplicate processing. QStash delivery is at-least-once, not exactly-once.
+- Set per-workspace upload, source, crawl, page and token quotas before enabling bulk imports.
+- Existing URL imports must continue blocking private, loopback, link-local and metadata-service addresses on every redirect and pin DNS resolution to prevent rebinding.
+- Never run migrations automatically at application startup. Apply reviewed migrations explicitly.
+- Original files are retained for provenance and reprocessing; define user-facing retention and deletion policies before general availability.
+
+## Phases
+
+- **Phase 1:** Additive DB foundation for source metadata, sections, jobs, agent configuration and a nullable pgvector column.
+- **Phase 2:** Private Blob storage, authenticated direct uploads, QStash job delivery, document extraction, normalized sections, embeddings and processing states.
+- **Phase 3:** Firecrawl multi-page website crawling, sitemap discovery, page-level provenance, scanned PDF OCR and stronger document parsers.
+- **Phase 4:** Backfill legacy JSON embeddings into pgvector, validate vector dimensions, add a measured vector index and cut retrieval over behind tests.
+- **Phase 5:** Workspace agent instruction UI/API, typed AI SDK tools, evidence-only answers, citation validation and gap behavior.
+- **Phase 6:** End-to-end production QA: cross-tenant isolation, malicious files, retries, duplicate imports, source deletion, conflicting evidence, unsupported questions and usage quotas.
+
+## Environment required for Phase 2
+
+Set these as server-side environment variables (never NEXT_PUBLIC_). For local development, use the QStash development server and set QSTASH_DEV=1; production always disables QStash dev-mode signature verification.
+
+- UPSTASH_BLOB_TOKEN — token for the private citable-sources bucket.
+- QSTASH_TOKEN — QStash publishing token for the selected region.
+- QSTASH_CURRENT_SIGNING_KEY and QSTASH_NEXT_SIGNING_KEY — QStash request verification keys for the same region.
+- APP_URL — canonical public origin, e.g. https://citable-eosin.vercel.app (no path); use http://localhost:3000 with the local QStash dev server.
+- AI_GATEWAY_API_KEY — optional on Vercel when project OIDC is enabled; required for local development unless a Vercel OIDC token is loaded.
+- AI_GATEWAY_CHAT_MODEL — defaults to google/gemini-2.5-flash-lite.
+- AI_GATEWAY_VISION_MODEL — defaults to google/gemini-2.5-flash-lite.
+- AI_GATEWAY_EMBEDDING_MODEL — defaults to openai/text-embedding-3-small.
+- OPENROUTER_FALLBACK_ENABLED — defaults to false. Set true only when the OpenRouter fallback is approved.
+- OPENROUTER_API_KEY and OPENROUTER_FALLBACK_*_MODEL — required only when the fallback is enabled.
+
+Do not commit these values or add them to client-side bundles.

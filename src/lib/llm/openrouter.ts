@@ -1,16 +1,7 @@
-import { OpenAI } from "openai";
+import { getOpenRouterFallbackClient } from "@/lib/llm/provider";
 
-function getOpenRouter(): OpenAI {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) {
-    throw new Error("OPENROUTER_API_KEY is not set");
-  }
-  return new OpenAI({
-    baseURL: "https://openrouter.ai/api/v1",
-    apiKey,
-    timeout: 30000, // 30s connect + read timeout
-    maxRetries: 2,
-  });
+/** @deprecated Use Vercel AI Gateway via provider.ts; OpenRouter is fallback-only. */
+function getOpenRouter() {
+  return getOpenRouterFallbackClient();
 }
-
 export { getOpenRouter };
