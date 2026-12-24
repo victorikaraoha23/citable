@@ -25,6 +25,7 @@ describe("generateAnswer", () => {
         {
           message: {
             content: JSON.stringify({
+              intent: "business_answered",
               answer: "You can export data as CSV from Settings → Data.",
               citations: [
                 {
@@ -45,7 +46,8 @@ describe("generateAnswer", () => {
       "How do I export my data?",
       [
         { id: "c_1", text: "Settings → Data → Export generates a CSV file.", sourceTitle: "Prison Bite", sourceUrl: "https://prisonbite.example/pricing", anchor: "https://prisonbite.example/pricing" },
-      ]
+      ],
+      ["Prison Bite", "Refund Policy"]
     );
 
     expect(mockCreate).toHaveBeenCalledTimes(1);
@@ -54,6 +56,7 @@ describe("generateAnswer", () => {
     expect(callArgs).not.toHaveProperty("providerOptions");
     expect(callArgs.messages[1].content).toContain("How do I export my data?");
     expect(callArgs.messages[1].content).toContain("Settings → Data → Export");
+    expect(callArgs.messages[1].content).toContain("Business/source context: Prison Bite, Refund Policy");
     expect(callArgs.messages[1].content).toContain("Source: Prison Bite");
     expect(callArgs.messages[1].content).toContain("https://prisonbite.example/pricing");
     expect(result.answer).toBe("You can export data as CSV from Settings → Data.");
@@ -68,9 +71,10 @@ describe("generateAnswer", () => {
         {
           message: {
             content: JSON.stringify({
-              answer: "",
+              intent: "out_of_scope",
+              answer: "I can help with the business.",
               citations: [],
-              confidence: 0.2,
+              confidence: 0.92,
               covered: false,
             }),
           },
@@ -80,14 +84,16 @@ describe("generateAnswer", () => {
 
     const result = await generateAnswer("What is the meaning of life?", []);
     expect(result.covered).toBe(false);
-    expect(result.confidence).toBeLessThan(0.4);
+    expect(result.intent).toBe("out_of_scope");
+    expect(result.confidence).toBe(0.92);
     expect(result.citations).toHaveLength(0);
+    expect(mockCreate).toHaveBeenCalledOnce();
   });
 
 
   it("keeps a non-zero confidence in an uncovered evidence assessment", async () => {
     mockCreate.mockResolvedValueOnce({
-      choices: [{ message: { content: JSON.stringify({ answer: "", citations: [], confidence: 0.88, covered: false }) } }],
+      choices: [{ message: { content: JSON.stringify({ intent: "business_unanswered", answer: "", citations: [], confidence: 0.88, covered: false }) } }],
     });
 
     const result = await generateAnswer("Does this policy cover international returns?", [
@@ -95,8 +101,21 @@ describe("generateAnswer", () => {
     ]);
 
     expect(result.covered).toBe(false);
+    expect(result.intent).toBe("business_unanswered");
     expect(result.confidence).toBe(0.88);
-    expect(mockCreate.mock.calls[0][0].messages[0].content).toContain("Do not automatically return zero just because covered=false");
+    expect(mockCreate.mock.calls[0][0].messages[0].content).toContain("business_unanswered");
+  });
+
+
+  it("classifies friendly greetings without requiring retrieved chunks", async () => {
+    mockCreate.mockResolvedValueOnce({
+      choices: [{ message: { content: JSON.stringify({ intent: "greeting", answer: "Hello! How can I help?", citations: [], confidence: 0.99, covered: true }) } }],
+    });
+    const result = await generateAnswer("Hi there", [], ["Prison Bite Help Center"]);
+    expect(result.intent).toBe("greeting");
+    expect(result.answer).toBe("Hello! How can I help?");
+    expect(result.citations).toHaveLength(0);
+    expect(mockCreate.mock.calls[0][0].messages[1].content).toContain("Prison Bite Help Center");
   });
 
   it("throws when LLM returns invalid JSON", async () => {

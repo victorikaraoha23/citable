@@ -17,7 +17,7 @@ export async function POST(req: Request): Promise<Response> {
     if (!(await hasWorkspaceAccess(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Your account does not own this workspace. Select a workspace you own or claim an existing one." } }, { status: 403 });
     const result = await askWorkspaceQuestion(workspaceId, questionText, "web");
     if (result.status !== 200) return NextResponse.json({ error: result.error }, { status: result.status });
-    return NextResponse.json({ answer: result.answer, citations: result.citations, confidence: result.confidence, covered: result.covered, gap: result.gap });
+    return NextResponse.json({ answer: result.answer, citations: result.citations, confidence: result.confidence, covered: result.covered, intent: result.intent, gap: result.gap });
   } catch (err) {
     if (isRequestBodyTooLarge(err)) return NextResponse.json({ error: { code: "REQUEST_TOO_LARGE", message: "Request body is too large." } }, { status: 413 });
     if (isRequestBodyInvalid(err)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Request body must be a valid JSON object." } }, { status: 400 });
