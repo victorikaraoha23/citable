@@ -14,9 +14,9 @@ Citable is a single Next.js/TypeScript application using WorkOS AuthKit, Neon Po
 - **Extraction:** pdf-parse for selectable-text PDFs, Mammoth for DOCX, Vercel AI Gateway multimodal model for PNG/JPEG/WebP images. The model is configurable through AI_GATEWAY_VISION_MODEL. Scanned PDF OCR is not included in this phase.
 - **Web content:** Keep the existing pinned-DNS, redirect-checked public URL fetcher for single-page imports. Use Firecrawl for a later multi-page crawl feature, with strict per-workspace page/depth quotas and independent SSRF protections.
 - **AI agent:** Use the Vercel AI SDK in the existing Next.js application for typed generation, structured output, tool calling and streaming. Do not migrate the product to LangChain/LangGraph or a separate agent runtime. The agent receives narrow, server-defined tools and workspace-scoped retrieval results; it never gets arbitrary SQL, unrestricted network access or source mutation tools.
-- **Primary AI provider:** Vercel AI Gateway for chat answers, draft generation, image extraction and embeddings. Use the OpenAI-compatible endpoint with the existing OpenAI SDK to minimize migration risk; authenticate each invocation with Vercel OIDC on Vercel or AI_GATEWAY_API_KEY locally. Set Gateway zeroDataRetention routing on chat and vision calls so only eligible providers can receive customer content. Embeddings use the same 1,536-dimensional model through Gateway; all available endpoints advertise no-training.
+- **Primary AI provider:** Vercel AI Gateway for chat answers, draft generation, image extraction and embeddings. Use the OpenAI-compatible endpoint with the existing OpenAI SDK to minimize migration risk; authenticate each invocation with Vercel OIDC on Vercel or AI_GATEWAY_API_KEY locally. Set Gateway zeroDataRetention routing on chat and vision calls so only eligible providers can receive customer content.
 - **Default chat and vision model:** google/gemini-2.5-flash-lite. It is inexpensive, supports structured output and vision, and its Vertex endpoint advertises audited zero-data-retention and no-training. Keep model IDs configurable.
-- **Embeddings:** openai/text-embedding-3-small through AI Gateway. Preserve the existing 1,536-dimensional vector contract; do not change embedding models without a re-index migration and retrieval evaluation.
+- **Embeddings:** google/gemini-embedding-001 through AI Gateway, with dimensions explicitly set to 1,536 to preserve the existing pgvector(1536) schema. This model is included in AI Gateway's free tier monthly credits and supports Matryoshka dimensions; changing the embedding model still requires re-embedding the corpus if any sources have already been indexed.
 - **Fallback:** OpenRouter is optional and disabled by default. Enable only with OPENROUTER_FALLBACK_ENABLED=true and a server-side key after accepting its data-handling terms. Fall back only for network, timeout, 408, 409, 429 and 5xx failures, not authentication, billing or invalid-request errors.
 - **NVIDIA free model:** nvidia/nemotron-3.5-lightning-free is available at zero listed inference price, but its endpoint does not advertise no-training or zero-data-retention. Do not route customer workspace content to it by default. It may be used for non-sensitive evaluations after a separate data-handling decision.
 
@@ -73,7 +73,7 @@ Set these as server-side environment variables (never NEXT_PUBLIC_). For local d
 - AI_GATEWAY_API_KEY — optional on Vercel when project OIDC is enabled; required for local development unless a Vercel OIDC token is loaded.
 - AI_GATEWAY_CHAT_MODEL — defaults to google/gemini-2.5-flash-lite.
 - AI_GATEWAY_VISION_MODEL — defaults to google/gemini-2.5-flash-lite.
-- AI_GATEWAY_EMBEDDING_MODEL — defaults to openai/text-embedding-3-small.
+- AI_GATEWAY_EMBEDDING_MODEL — defaults to google/gemini-embedding-001 (1,536 dimensions).
 - OPENROUTER_FALLBACK_ENABLED — defaults to false. Set true only when the OpenRouter fallback is approved.
 - OPENROUTER_API_KEY and OPENROUTER_FALLBACK_*_MODEL — required only when the fallback is enabled.
 
