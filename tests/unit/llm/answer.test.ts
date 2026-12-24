@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 
 describe("generateAnswer", () => {
-  it("returns answer, citations, confidence, and covered from LLM", async () => {
+  it("returns answer, citations, confidence, and covered from LLM without forcing ZDR", async () => {
     mockCreate.mockResolvedValueOnce({
       choices: [
         {
@@ -51,7 +51,7 @@ describe("generateAnswer", () => {
     expect(mockCreate).toHaveBeenCalledTimes(1);
     const callArgs = mockCreate.mock.calls[0][0];
     expect(callArgs.model).toBe("google/gemini-2.5-flash-lite");
-    expect(callArgs.providerOptions.gateway.zeroDataRetention).toBe(true);
+    expect(callArgs).not.toHaveProperty("providerOptions");
     expect(callArgs.messages[1].content).toContain("How do I export my data?");
     expect(callArgs.messages[1].content).toContain("Settings → Data → Export");
     expect(result.answer).toBe("You can export data as CSV from Settings → Data.");
