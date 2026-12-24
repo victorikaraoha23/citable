@@ -127,7 +127,9 @@ export async function askWorkspaceQuestion(workspaceId: string, questionText: st
 
   const scored = best;
   const retrieved = scored.map(({ id, text, sourceId, sourceTitle, anchor }) => ({ id, text, sourceId, sourceTitle, anchor }));
-  const modelResult = await generateAnswer(questionText, retrieved.map(({ id, text }) => ({ id, text })));
+  const modelResult = await generateAnswer(questionText, retrieved.map(({ id, text, sourceId, sourceTitle, anchor }) => ({
+    id, text, sourceId, sourceTitle, sourceUrl: anchor?.startsWith("http") ? anchor : undefined, anchor,
+  })));
   const citations = verifyCitations(modelResult.citations, retrieved);
   const retrievalScore = scored[0]?.score ?? 0;
   const evidenceConfidence = Math.max(0, Math.min(1, (retrievalScore + 1) / 2));
@@ -157,7 +159,7 @@ export async function askWorkspaceQuestion(workspaceId: string, questionText: st
     }).returning();
     gapRow = { id: gRow.id, reason: gRow.reason, status: gRow.status };
     try {
-      const proposal = await generateDraft(questionText, retrieved.map(({ id, text }) => ({ id, text })));
+      const proposal = await generateDraft(questionText, retrieved.map(({ id, text, sourceTitle, anchor }) => ({ id, text, sourceTitle, sourceUrl: anchor?.startsWith("http") ? anchor : undefined, anchor })));
       if (proposal.title.trim() && proposal.body.trim()) {
         await getDb().insert(draftTable).values({
           gapId: gRow.id,
