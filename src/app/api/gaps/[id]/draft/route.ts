@@ -18,7 +18,7 @@ export async function POST(
 ): Promise<Response> {
   try {
     const { id } = await context.params;
-    const body = await readJsonBody(req, 20_000);
+    const body = await readJsonBody(req, 60_000);
     const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
     if (!workspaceId || !id) {
       return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required" } }, { status: 400 });
