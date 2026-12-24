@@ -24,7 +24,7 @@ export const source = pgTable("source", {
     .notNull()
     .references(() => workspace.id),
   title: text("title").notNull(),
-  kind: text("kind").notNull(), // md | pdf | url | draft
+  kind: text("kind").notNull(), // md | pdf | docx | image | url | draft | file
   rawText: text("raw_text").notNull(),
   addedAt: timestamp("added_at", { withTimezone: true }).defaultNow().notNull(),
   status: text("status").notNull().default("ready"), // queued | processing | ready | failed
@@ -41,6 +41,7 @@ export const source = pgTable("source", {
 }, (table) => ({
   workspaceIndex: index("source_workspace_added_idx").on(table.workspaceId, table.addedAt),
   contentHashIndex: index("source_workspace_hash_idx").on(table.workspaceId, table.contentHash),
+  storageKeyUnique: uniqueIndex("source_storage_key_unique").on(table.storageKey),
 }));
 
 export const chunk = pgTable("chunk", {
@@ -108,6 +109,7 @@ export const brief = pgTable("brief", {
   periodEnd: timestamp("period_end", { withTimezone: true }).notNull(),
   bodyJson: jsonb("body_json").notNull(),
 });
+
 
 export const sourceSection = pgTable("source_section", {
   id: uuid("id").primaryKey().defaultRandom(),
