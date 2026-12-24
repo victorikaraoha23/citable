@@ -13,15 +13,16 @@ import { EMBEDDING_DIMENSIONS, EMBEDDING_MODEL, embedText, embedTexts } from "@/
 beforeEach(() => mockCreate.mockReset());
 
 describe("embedTexts", () => {
-  it("uses the Vercel AI Gateway embedding model and requests float vectors", async () => {
+  it("uses the Vercel AI Gateway Gemini embedding model at the existing pgvector dimensions", async () => {
     mockCreate.mockResolvedValueOnce({ data: [{ index: 0, embedding: Array(EMBEDDING_DIMENSIONS).fill(0.1) }] });
     await embedTexts(["a policy paragraph"]);
     expect(mockCreate).toHaveBeenCalledWith({
-      model: "openai/text-embedding-3-small",
+      model: "google/gemini-embedding-001",
       input: ["a policy paragraph"],
       encoding_format: "float",
+      dimensions: 1536,
     });
-    expect(EMBEDDING_MODEL).toBe("openai/text-embedding-3-small");
+    expect(EMBEDDING_MODEL).toBe("google/gemini-embedding-001");
   });
 
   it("returns vectors in input order even if provider results are unordered", async () => {
@@ -34,6 +35,7 @@ describe("embedTexts", () => {
       model: EMBEDDING_MODEL,
       input: ["first", "second"],
       encoding_format: "float",
+      dimensions: 1536,
     });
     expect(result).toEqual([Array(EMBEDDING_DIMENSIONS).fill(0.1), Array(EMBEDDING_DIMENSIONS).fill(0.4)]);
   });
