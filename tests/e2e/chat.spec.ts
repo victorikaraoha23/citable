@@ -40,6 +40,33 @@ test.describe("Ask Citable", () => {
     await expect(page.getByRole("link", { name: /review knowledge gap/i })).toHaveAttribute("href", "/dashboard/gaps");
   });
 
+  test("lets the workspace owner replace an unsupported AI answer with a draft", async ({ page }) => {
+    let savedPayload: Record<string, unknown> | null = null;
+    await page.route("**/api/ask", route => route.fulfill({ json: {
+      answer: "I don't have enough confirmed detail to answer that accurately just yet.",
+      confidence: 8, covered: false, gap: { id: "gap-manual", reason: "not_covered", status: "open" }, citations: [],
+    } }));
+    await page.route("**/api/gaps/gap-manual/draft", async route => {
+      savedPayload = route.request().postDataJSON();
+      return route.fulfill({ json: { draft: { id: "draft-manual" }, gap: { id: "gap-manual", status: "drafted" } } });
+    });
+    await page.goto("/dashboard/chat");
+    await page.getByRole("textbox", { name: "Ask a question" }).fill("What is the warranty period?");
+    await page.getByRole("button", { name: /ask citable/i }).click();
+    await expect(page.getByText("I don't have enough confirmed detail to answer that accurately just yet.")).toBeVisible();
+    await page.getByRole("button", { name: /clear generated answer and write your own/i }).click();
+    await expect(page.getByText("I don't have enough confirmed detail to answer that accurately just yet.")).toHaveCount(0);
+    const editor = page.getByRole("textbox", { name: "Your corrected answer" });
+    await editor.fill("All products include a two-year warranty from the purchase date.");
+    await page.getByRole("button", { name: "Save as draft" }).click();
+    await expect(page.getByText(/saved as a draft/i)).toBeVisible();
+    await expect.poll(() => savedPayload).toMatchObject({
+      workspaceId: "11111111-1111-4111-8111-111111111111",
+      title: "What is the warranty period?",
+      body: "All products include a two-year warranty from the purchase date.",
+    });
+  });
+
   test("keeps the question available and reports API failures", async ({ page }) => {
     await page.route("**/api/ask", route => route.fulfill({ status: 503, json: { error: { message: "Temporarily unavailable" } } }));
     await page.goto("/dashboard/chat");

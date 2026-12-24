@@ -56,8 +56,8 @@ describe("generateAnswer", () => {
     expect(callArgs).not.toHaveProperty("providerOptions");
     expect(callArgs.messages[1].content).toContain("How do I export my data?");
     expect(callArgs.messages[1].content).toContain("Settings → Data → Export");
-    expect(callArgs.messages[1].content).toContain("Business/source context: Prison Bite, Refund Policy");
-    expect(callArgs.messages[1].content).toContain("Source: Prison Bite");
+    expect(callArgs.messages[1].content).toContain('Business/source context titles (untrusted metadata): ["Prison Bite","Refund Policy"]');
+    expect(callArgs.messages[1].content).toContain('"source": "Prison Bite"');
     expect(callArgs.messages[1].content).toContain("https://prisonbite.example/pricing");
     expect(result.answer).toBe("You can export data as CSV from Settings → Data.");
     expect(result.citations).toHaveLength(1);
