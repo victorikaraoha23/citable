@@ -79,7 +79,7 @@ export async function POST(
       }
       const closest = best.map(({ id, text, sourceTitle, sourceUrl, anchor }) => ({ id, text, sourceTitle, sourceUrl: sourceUrl || undefined, anchor }));
   
-      const result = await generateDraft(questionRow.text, closest);
+      result = await generateDraft(questionRow.text, closest);
       if (!result.title.trim() || !result.body.trim()) {
         throw new Error("Draft generator returned an empty title or body");
       }
