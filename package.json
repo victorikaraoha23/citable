@@ -19,6 +19,7 @@
   "dependencies": {
     "@upstash/blob": "^0.0.16",
     "@upstash/qstash": "^2.13.0",
+    "@vercel/oidc": "^6.0.8",
     "@workos-inc/authkit-nextjs": "^4.7.0",
     "@workos-inc/node": "^12.6.0",
     "drizzle-orm": "^0.45.4",
