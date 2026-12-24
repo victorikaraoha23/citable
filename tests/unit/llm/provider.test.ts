@@ -83,4 +83,15 @@ describe("OpenRouter fallback policy", () => {
     )).resolves.toBe("fallback");
     expect(fallback).toHaveBeenCalledOnce();
   });
+
+  it("does not fall back when the fallback credential is missing", async () => {
+    process.env.OPENROUTER_FALLBACK_ENABLED = "true";
+    delete process.env.OPENROUTER_API_KEY;
+    const fallback = vi.fn().mockResolvedValue("fallback");
+    await expect(withOpenRouterFallback(
+      async () => { throw { status: 503 }; },
+      fallback,
+    )).rejects.toMatchObject({ status: 503 });
+    expect(fallback).not.toHaveBeenCalled();
+  });
 });
