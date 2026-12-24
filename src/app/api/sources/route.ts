@@ -9,7 +9,7 @@ import { MAX_PDF_BYTES } from "@/lib/ingest/parse-pdf";
 import { chunkText } from "@/lib/chunk-text";
 import { embedTexts } from "@/lib/embedding/embed";
 import { getDb, source, chunk, processingJob } from "@/lib/db";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { enqueueIngestion } from "@/lib/queue/qstash";
 import { validateCrawlUrl } from "@/lib/ingest/website-crawler";
 
@@ -24,7 +24,7 @@ export async function GET(req: Request): Promise<Response> {
     const workspaceId = new URL(req.url).searchParams.get("workspaceId");
     if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required" } }, { status: 400 });
     if (!(await hasWorkspaceAccess(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
-    const rows = await getDb().select({ id: source.id, title: source.title, kind: source.kind, addedAt: source.addedAt, status: source.status, errorCode: source.errorCode, errorMessage: source.errorMessage, canonicalUrl: source.canonicalUrl, processedAt: source.processedAt }).from(source).where(eq(source.workspaceId, workspaceId)).orderBy(source.addedAt);
+    const rows = await getDb().select({ id: source.id, title: source.title, kind: source.kind, addedAt: source.addedAt, status: source.status, errorCode: source.errorCode, errorMessage: source.errorMessage, canonicalUrl: source.canonicalUrl, processedAt: source.processedAt }).from(source).where(eq(source.workspaceId, workspaceId)).orderBy(desc(source.addedAt));
     return NextResponse.json({ sources: rows });
   } catch (err) {
     console.error("Sources API failed:", err);

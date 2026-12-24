@@ -1,7 +1,6 @@
 import "server-only";
-import { createRequire } from "node:module";
-import path from "node:path";
 import { detectImageMimeType, detectSourceFileKind, type SourceFileKind } from "./file-kind";
+import { getAIGatewayClient, getOpenRouterFallbackClient, withOpenRouterFallback } from "@/lib/llm/provider";
 
 export const MAX_SOURCE_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_EXTRACTED_TEXT = 2_000_000;
@@ -27,27 +26,26 @@ async function extractDocx(buffer: Buffer): Promise<string> {
 }
 
 async function extractImage(buffer: Buffer): Promise<string> {
-  const { createWorker } = await import("tesseract.js");
-  // Turbopack can rewrite import.meta.url to a numeric module id in server bundles.
-  // Anchor resolution to the deployed application root instead.
-  const require = createRequire(path.join(process.cwd(), "package.json"));
-  const dataPackage = require.resolve("@tesseract.js-data/eng");
-  const langPath = path.join(path.dirname(dataPackage), "4.0.0");
-  const worker = await createWorker("eng", 1, {
-    langPath,
-    gzip: true,
-    corePath: require.resolve("tesseract.js-core/tesseract-core.wasm.js"),
-    cacheMethod: "none",
-    logger: () => undefined,
-  });
-  try {
-    const result = await worker.recognize(buffer);
-    const text = result.data.text.trim();
-    if (!text) throw new Error("No readable text could be extracted from this image. The local OCR engine found no text.");
-    return text;
-  } finally {
-    await worker.terminate();
-  }
+  const mimeType = detectImageMimeType(buffer);
+  const imageUrl = "data:" + mimeType + ";base64," + buffer.toString("base64");
+  const prompt = "Extract knowledge faithfully from this image. Transcribe all legible text exactly, preserving headings, labels, numbers, dates, prices, URLs, tables and bullet lists. Describe useful diagrams, screenshots, charts, forms, product images and visual relationships. Preserve table structure in Markdown. Mark unreadable text as [illegible]; never guess. If there is no text, provide a concise factual description of useful visual information. Return only the extracted content.";
+  const messages = [{
+    role: "user" as const,
+    content: [
+      { type: "text" as const, text: prompt },
+      { type: "image_url" as const, image_url: { url: imageUrl, detail: "high" as const } },
+    ],
+  }];
+  const response = await withOpenRouterFallback(
+    async () => (await getAIGatewayClient()).chat.completions.create({ model: process.env.AI_GATEWAY_VISION_MODEL || "google/gemini-2.5-flash-lite", temperature: 0, max_tokens: 5000, messages }),
+    async () => getOpenRouterFallbackClient().chat.completions.create({
+      model: process.env.OPENROUTER_FALLBACK_CHAT_MODEL || "google/gemini-2.5-flash-lite",
+      temperature: 0, max_tokens: 5000, messages,
+    }),
+  );
+  const extracted = response.choices[0]?.message?.content;
+  if (typeof extracted !== "string" || !extracted.trim()) throw new Error("The image could not be read. Try a clearer PNG, JPG, or WebP image.");
+  return extracted.trim();
 }
 
 async function extractOffice(buffer: Buffer): Promise<string> {
@@ -86,7 +84,7 @@ export async function extractDocument(buffer: Buffer, mimeType: string, filename
   } else if (kind === "image") {
     verifiedMimeType = detectImageMimeType(buffer);
     text = await extractImage(buffer);
-    extractionMethod = "tesseract-js-local-ocr";
+    extractionMethod = "gemini-vision-image-extraction";
   }
   if (!text.trim()) throw new Error("No readable text was found in this file.");
   if (text.length > MAX_EXTRACTED_TEXT) throw new Error("The extracted document text is too large to import.");

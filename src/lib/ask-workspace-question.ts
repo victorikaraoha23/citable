@@ -12,6 +12,8 @@ const TOP_K = 6;
 const CHUNK_BATCH_SIZE = 500;
 const MAX_DAILY_QUESTIONS = 100;
 const MAX_DAILY_WIDGET_QUESTIONS = 50;
+const MAX_QUESTIONS_PER_5_MINUTES = 10;
+const MAX_WIDGET_QUESTIONS_PER_MINUTE = 5;
 
 interface StoredChunk {
   id: string;
@@ -32,6 +34,8 @@ async function reserveQuestion(workspaceId: string, questionText: string, channe
     dayStart.setUTCHours(0, 0, 0, 0);
     const [usage] = await tx.select({ total: count() }).from(question)
       .where(and(eq(question.workspaceId, workspaceId), gte(question.askedAt, dayStart)));
+    const recentStart = new Date(Date.now() - (channel === "widget" ? 60_000 : 5 * 60_000));
+    const [recentUsage] = await tx.select({ total: count() }).from(question).where(and(eq(question.workspaceId, workspaceId), gte(question.askedAt, recentStart)));
     const [widgetUsage] = channel === "widget"
       ? await tx.select({ total: count() }).from(question).where(and(
         eq(question.workspaceId, workspaceId),
@@ -40,6 +44,7 @@ async function reserveQuestion(workspaceId: string, questionText: string, channe
       ))
       : [{ total: 0 }];
     if (usage.total >= MAX_DAILY_QUESTIONS) return { row: null, limit: "workspace" as const };
+    if (recentUsage.total >= (channel === "widget" ? MAX_WIDGET_QUESTIONS_PER_MINUTE : MAX_QUESTIONS_PER_5_MINUTES)) return { row: null, limit: "rate" as const };
     if (channel === "widget" && widgetUsage.total >= MAX_DAILY_WIDGET_QUESTIONS) return { row: null, limit: "widget" as const };
 
     // Count attempts, not only successful model responses, so provider failures
@@ -65,18 +70,21 @@ function parseEmbedding(value: string | null): number[] | null {
 export async function askWorkspaceQuestion(workspaceId: string, questionText: string, channel: "web" | "widget" = "web") {
   const reservation = await reserveQuestion(workspaceId, questionText, channel);
   if (!reservation.row) {
+    const isRateLimit = reservation.limit === "rate";
     const isWidgetLimit = reservation.limit === "widget";
     return {
       status: 429 as const,
       error: {
-        code: "DAILY_LIMIT_REACHED",
-        message: isWidgetLimit
+        code: isRateLimit ? "RATE_LIMITED" : "DAILY_LIMIT_REACHED",
+        message: isRateLimit ? "You are sending messages too quickly. Please wait a moment and try again." : isWidgetLimit
           ? "This website chat has reached its 50-question daily limit. Please try again tomorrow."
           : `This workspace has reached its ${MAX_DAILY_QUESTIONS}-question daily limit. Try again tomorrow.`,
       },
     };
   }
   const questionRow = reservation.row;
+  const businessSources = await getDb().select({ title: sourceTable.title }).from(sourceTable).where(and(eq(sourceTable.workspaceId, workspaceId), eq(sourceTable.status, "ready")));
+  const businessContextTitles = businessSources.map((item) => item.title).slice(0, 40);
   const queryEmbedding = await embedText(questionText);
 
   // Walk the complete workspace in stable UUID order. Only the best TOP_K
@@ -128,13 +136,23 @@ export async function askWorkspaceQuestion(workspaceId: string, questionText: st
 
   const scored = best;
   const retrieved = scored.map(({ id, text, sourceId, sourceTitle, anchor }) => ({ id, text, sourceId, sourceTitle, anchor }));
-  const modelResult = await generateAnswer(questionText, retrieved.map(({ id, text, sourceId, sourceTitle, anchor }) => ({
-    id, text, sourceId, sourceTitle, sourceUrl: anchor?.startsWith("http") ? anchor : undefined, anchor,
-  })));
+  const modelResult = await generateAnswer(questionText, retrieved.map(({ id, text, sourceId, sourceTitle, anchor }) => ({ id, text, sourceId, sourceTitle, sourceUrl: anchor?.startsWith("http") ? anchor : undefined, anchor })), businessContextTitles);
+  if (modelResult.intent === "greeting") {
+    const greeting = modelResult.answer || "Hello! I can help with questions about this business, its products, services, and policies. What would you like to know?";
+    await getDb().insert(answer).values({ questionId: questionRow.id, text: greeting, confidence: 100, citations: [] });
+    return { status: 200 as const, answer: greeting, citations: [], confidence: 1, covered: true, intent: modelResult.intent, gap: null };
+  }
+  if (modelResult.intent === "out_of_scope") modelResult.answer = "I’m here to help with questions about this business, its products, services, and policies. Is there something related to the business I can help with?";
+  else if (modelResult.intent === "business_unanswered") modelResult.answer = "I don’t have enough confirmed detail to answer that accurately just yet. I’ve passed the question to the team so they can review it and provide a reliable answer.";
   const citations = verifyCitations(modelResult.citations, retrieved);
+  if (modelResult.intent === "business_answered" && citations.length === 0) {
+    modelResult.intent = "business_unanswered";
+    modelResult.covered = false;
+    modelResult.answer = "I don’t have enough confirmed detail to answer that accurately just yet. I’ve passed the question to the team so they can review it and provide a reliable answer.";
+  }
   const retrievalScore = scored[0]?.score ?? 0;
   const hasVerifiedAnswer = modelResult.covered && citations.length > 0;
-  const confidence = calculateAssessmentConfidence({
+  const confidence = modelResult.intent === "out_of_scope" ? modelResult.confidence : calculateAssessmentConfidence({
     modelConfidence: modelResult.confidence,
     covered: modelResult.covered,
     hasVerifiedCitations: citations.length > 0,
@@ -142,12 +160,12 @@ export async function askWorkspaceQuestion(workspaceId: string, questionText: st
     retrievalScore,
   });
   const result = {
-    answer: hasVerifiedAnswer ? modelResult.answer : "",
+    answer: modelResult.intent === "business_answered" ? (hasVerifiedAnswer ? modelResult.answer : "") : modelResult.answer,
     citations,
     confidence,
     covered: hasVerifiedAnswer,
   };
-  const gapResult = shouldCreateGap(result, scored.map((item) => item.score));
+  const gapResult = modelResult.intent === "out_of_scope" ? { isGap: true, reason: "out_of_scope" } : shouldCreateGap(result, scored.map((item) => item.score));
 
   await getDb().insert(answer).values({
     questionId: questionRow.id,
@@ -166,7 +184,8 @@ export async function askWorkspaceQuestion(workspaceId: string, questionText: st
     }).returning();
     gapRow = { id: gRow.id, reason: gRow.reason, status: gRow.status };
     try {
-      const proposal = await generateDraft(questionText, retrieved.map(({ id, text, sourceTitle, anchor }) => ({ id, text, sourceTitle, sourceUrl: anchor?.startsWith("http") ? anchor : undefined, anchor })));
+      if (modelResult.intent !== "out_of_scope") {
+        const proposal = await generateDraft(questionText, retrieved.map(({ id, text, sourceTitle, anchor }) => ({ id, text, sourceTitle, sourceUrl: anchor?.startsWith("http") ? anchor : undefined, anchor })));
       if (proposal.title.trim() && proposal.body.trim()) {
         await getDb().insert(draftTable).values({
           gapId: gRow.id,
@@ -179,6 +198,7 @@ export async function askWorkspaceQuestion(workspaceId: string, questionText: st
         });
         await getDb().update(gapTable).set({ status: "drafted" }).where(eq(gapTable.id, gRow.id));
         gapRow = { id: gRow.id, reason: gRow.reason, status: "drafted" };
+        }
       }
     } catch (draftError) {
       console.error("Automatic gap draft failed; gap remains available for manual retry:", draftError);
@@ -190,6 +210,7 @@ export async function askWorkspaceQuestion(workspaceId: string, questionText: st
     citations: result.citations,
     confidence: result.confidence,
     covered: result.covered,
+    intent: modelResult.intent,
     gap: gapRow,
   };
 }

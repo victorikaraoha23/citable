@@ -57,6 +57,7 @@ export async function POST(req: Request, context: { params: Promise<{ key: strin
       citations: result.citations.map((citation) => ({ sourceTitle: citation.sourceTitle, anchor: citation.anchor, quote: citation.quote })),
       confidence: result.confidence,
       covered: result.covered,
+      intent: result.intent,
     }, { headers: cors(origin) });
   } catch (error) {
     if (isRequestBodyTooLarge(error)) return NextResponse.json({ error: { code: "REQUEST_TOO_LARGE", message: "Question is too large." } }, { status: 413, headers: req.headers.get("origin") ? cors(req.headers.get("origin")!) : undefined });
