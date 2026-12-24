@@ -6,6 +6,7 @@ import {
 } from "@/lib/llm/provider";
 
 export const EMBEDDING_MODEL = getEmbeddingModel();
+export const EMBEDDING_DIMENSIONS = 1536;
 
 export async function embedTexts(texts: string[]): Promise<number[][]> {
   if (!Array.isArray(texts) || texts.length === 0 || texts.some(text => typeof text !== "string" || !text.trim())) {
@@ -31,6 +32,9 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
   const dimensions = vectors[0].length;
   if (vectors.some(vector => vector.length !== dimensions)) {
     throw new Error("Embedding provider returned inconsistent vector dimensions");
+  }
+  if (dimensions !== EMBEDDING_DIMENSIONS) {
+    throw new Error("Embedding model returned " + dimensions + " dimensions; Citable requires " + EMBEDDING_DIMENSIONS + ". Change the model only with a planned re-index migration.");
   }
   return vectors;
 }
