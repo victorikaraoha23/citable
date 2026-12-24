@@ -5,7 +5,6 @@ import { createHash } from "node:crypto";
 import { getDb, source, chunk, sourceSection, processingJob } from "@/lib/db";
 import { getSourceBucket } from "@/lib/storage/blob";
 import { enqueueIngestion } from "@/lib/queue/qstash";
-import { extractDocument } from "@/lib/ingest/parse-document";
 import { normalizeSections } from "@/lib/ingest/sections";
 import { chunkText } from "@/lib/chunk-text";
 import { embedTexts } from "@/lib/embedding/embed";
@@ -129,6 +128,7 @@ export async function POST(req: Request): Promise<Response> {
       const object = await getSourceBucket().get(record.storageKey);
       const buffer = Buffer.from(await new Response(object.body).arrayBuffer());
       if (buffer.length !== record.byteSize) throw new Error("The stored file size does not match the uploaded file.");
+      const { extractDocument } = await import("@/lib/ingest/parse-document");
       extracted = await extractDocument(buffer, record.mimeType || object.contentType, record.originalFilename || record.title);
       sections = normalizeSections(extracted.text);
       chunks = chunkText(extracted.text, 400, 50);
