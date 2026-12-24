@@ -14,11 +14,17 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
   }
   const response = await withOpenRouterFallback(
     async () => (await getAIGatewayClient()).embeddings.create({
-      model: getEmbeddingModel(), input: texts, encoding_format: "float",
+      model: getEmbeddingModel(),
+      input: texts,
+      encoding_format: "float",
+      // AI Gateway maps this OpenAI-compatible field to the provider's
+      // dimensionality option. Keep it aligned with pgvector(1536).
+      dimensions: EMBEDDING_DIMENSIONS,
     }),
     async () => getOpenRouterFallbackClient().embeddings.create({
       model: process.env.OPENROUTER_FALLBACK_EMBEDDING_MODEL || "openai/text-embedding-3-small",
       input: texts, encoding_format: "float",
+      dimensions: EMBEDDING_DIMENSIONS,
     }),
   );
   if (!Array.isArray(response.data) || response.data.length !== texts.length) {
