@@ -8,6 +8,9 @@ import {
   gap,
   draft,
   brief,
+  sourceSection,
+  processingJob,
+  agentConfig,
 } from "@/lib/db/schema";
 
 describe("db schema", () => {
@@ -20,8 +23,10 @@ describe("db schema", () => {
     expect(gap).toBeDefined();
     expect(draft).toBeDefined();
     expect(brief).toBeDefined();
+    expect(sourceSection).toBeDefined();
+    expect(processingJob).toBeDefined();
+    expect(agentConfig).toBeDefined();
   });
-
 
   it("workspace table has expected columns", () => {
     expect((workspace as any).id).toBeDefined();
@@ -40,6 +45,9 @@ describe("db schema", () => {
     expect((source as any).rawText).toBeDefined();
     expect((source as any).addedAt).toBeDefined();
     expect((source as any).status).toBeDefined();
+    expect((source as any).storageKey).toBeDefined();
+    expect((source as any).originalFilename).toBeDefined();
+    expect((source as any).contentHash).toBeDefined();
   });
 
   it("chunk table has expected columns", () => {
@@ -48,6 +56,7 @@ describe("db schema", () => {
     expect((chunk as any).ordinal).toBeDefined();
     expect((chunk as any).text).toBeDefined();
     expect((chunk as any).embedding).toBeDefined();
+    expect((chunk as any).embeddingVector).toBeDefined();
     expect((chunk as any).anchor).toBeDefined();
   });
 
@@ -89,5 +98,30 @@ describe("db schema", () => {
     expect((brief as any).periodStart).toBeDefined();
     expect((brief as any).periodEnd).toBeDefined();
     expect((brief as any).bodyJson).toBeDefined();
+  });
+});
+
+describe("knowledge ingestion schema", () => {
+  it("tracks structured source sections and provenance", () => {
+    expect((sourceSection as any).sourceId).toBeDefined();
+    expect((sourceSection as any).headingPath).toBeDefined();
+    expect((sourceSection as any).pageStart).toBeDefined();
+    expect((sourceSection as any).pageEnd).toBeDefined();
+    expect((sourceSection as any).metadata).toBeDefined();
+  });
+
+  it("tracks retryable processing jobs", () => {
+    expect((processingJob as any).workspaceId).toBeDefined();
+    expect((processingJob as any).sourceId).toBeDefined();
+    expect((processingJob as any).status).toBeDefined();
+    expect((processingJob as any).attemptCount).toBeDefined();
+    expect((processingJob as any).availableAt).toBeDefined();
+  });
+
+  it("stores workspace-scoped agent instructions", () => {
+    expect((agentConfig as any).workspaceId).toBeDefined();
+    expect((agentConfig as any).instructions).toBeDefined();
+    expect((agentConfig as any).tone).toBeDefined();
+    expect((agentConfig as any).settings).toBeDefined();
   });
 });
