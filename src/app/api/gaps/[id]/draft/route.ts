@@ -41,10 +41,10 @@ export async function POST(
     const queryVector = await embedText(questionRow.text);
     let lastId: string | undefined;
     let hasMore = true;
-    let best: Array<{ id: string; text: string; score: number }> = [];
+    let best: Array<{ id: string; text: string; sourceTitle: string; sourceUrl: string | null; anchor: string | null; score: number }> = [];
     while (hasMore) {
       const rows = await db.select({
-        id: chunk.id, text: chunk.text, embedding: chunk.embedding,
+        id: chunk.id, text: chunk.text, embedding: chunk.embedding, sourceTitle: source.title, canonicalUrl: source.canonicalUrl, anchor: chunk.anchor,
       }).from(chunk).innerJoin(source, eq(source.id, chunk.sourceId))
         .where(lastId
           ? and(eq(source.workspaceId, workspaceId), eq(source.status, "ready"), gt(chunk.id, lastId))
@@ -60,14 +60,14 @@ export async function POST(
           const vector: unknown = JSON.parse(row.embedding);
           if (!Array.isArray(vector) || !vector.length || !vector.every((n) => typeof n === "number" && Number.isFinite(n))) continue;
           const score = cosineSimilarity(queryVector, vector);
-          if (Number.isFinite(score)) best.push({ id: row.id, text: row.text, score });
+          if (Number.isFinite(score)) best.push({ id: row.id, text: row.text, sourceTitle: row.sourceTitle, sourceUrl: row.canonicalUrl, anchor: row.anchor, score });
         } catch { /* Skip malformed legacy embeddings. */ }
       }
       best.sort((a, b) => b.score - a.score);
       if (best.length > 6) best.length = 6;
       if (rows.length < CHUNK_BATCH_SIZE) hasMore = false;
     }
-    const closest = best.map(({ id, text }) => ({ id, text }));
+    const closest = best.map(({ id, text, sourceTitle, sourceUrl, anchor }) => ({ id, text, sourceTitle, sourceUrl: sourceUrl || undefined, anchor }));
 
     const result = await generateDraft(questionRow.text, closest);
     if (!result.title.trim() || !result.body.trim()) {
