@@ -211,12 +211,15 @@ export async function POST(req: Request): Promise<Response> {
       if (exhausted) {
         const [failedSource] = await tx.select({ kind: source.kind }).from(source).where(eq(source.id, lockedJob!.sourceId)).limit(1);
         const isWebsite = failedSource?.kind === "website";
+        const safeFileError = /^(This |No readable|The file|Source files|The extracted|Unsupported)/i.test(message)
+          ? message.slice(0, 500)
+          : "Citable could not process this file. Check that it is a supported format and contains readable text, then try again.";
         await tx.update(source).set({
           status: "failed",
           errorCode: "INGESTION_FAILED",
           errorMessage: isWebsite
             ? "Citable could not read this website. Check that the URL is public, does not require sign-in, and allows automated requests."
-            : "Citable could not read or index this file. Check that it is a supported format and contains readable text, then try again.",
+            : safeFileError,
         }).where(eq(source.id, lockedJob!.sourceId));
       }
     });

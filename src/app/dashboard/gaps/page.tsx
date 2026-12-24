@@ -109,7 +109,7 @@ export default function GapsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-7">
-      <div className="page-header mb-0"><div><p className="eyebrow mb-2">IMPROVE YOUR KNOWLEDGE</p><h1 className="page-title">Knowledge gaps</h1><p className="page-subtitle">Questions your documents could not answer confidently. Review a suggested answer before it becomes part of your library.</p></div></div>
+      <div className="page-header mb-0"><div><p className="eyebrow mb-2">IMPROVE YOUR KNOWLEDGE</p><h1 className="page-title">Knowledge gaps</h1><p className="page-subtitle">Questions your sources could not answer with enough evidence. The confidence score reflects how certain Citable is about that evidence assessment—not the probability that a suggested answer is correct.</p></div></div>
 
       {!workspaceId ? <WorkspaceGate description="Knowledge gaps are created when Citable cannot find enough evidence to answer a question. Create a workspace and start asking." /> : (
         <>
@@ -123,12 +123,18 @@ export default function GapsPage() {
               {gaps.map((g) => {
                 const value = editing[g.id] || g.draft || { title: "", body: "", notes: "" };
                 return <Card key={g.id} className="overflow-hidden"><CardContent className="space-y-4 p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Badge variant={g.reason === "not_covered" ? "destructive" : "secondary"}>{g.reason.replaceAll("_", " ")}</Badge>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">Answer confidence: {Math.max(0, Math.min(100, g.confidence))}%</span>
-                      <Badge variant="outline">{g.status}</Badge>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <Badge className="w-fit" variant={g.reason === "not_covered" ? "destructive" : "secondary"}>{g.reason.replaceAll("_", " ")}</Badge>
+                    <div className="flex w-full flex-col gap-1.5 sm:w-auto sm:min-w-48">
+                      <div className="flex items-center justify-between gap-3 text-xs sm:justify-start">
+                        <span className="text-muted-foreground">Gap confidence</span>
+                        <span className="font-semibold tabular-nums text-foreground">{Math.max(0, Math.min(100, g.confidence))}%</span>
+                      </div>
+                      <div role="progressbar" aria-label="Gap assessment confidence" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, g.confidence))} className="h-2 w-full overflow-hidden rounded-full bg-muted sm:w-48">
+                        <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.max(0, Math.min(100, g.confidence))}%` }} />
+                      </div>
                     </div>
+                    <Badge className="w-fit" variant="outline">{g.status}</Badge>
                   </div>
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Customer question</p>

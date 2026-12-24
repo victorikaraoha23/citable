@@ -37,7 +37,7 @@ test.describe("Source library", () => {
       return route.fulfill({ status: 201, json: { source: { id: "url1", title: "Help centre", kind: "url", status: "ready" }, chunkCount: 2 } });
     });
     await page.goto("/dashboard/sources");
-    await page.getByRole("button", { name: "Website URL" }).click();
+    await page.getByRole("button", { name: "Website" }).click();
     await page.getByLabel(/public webpage url/i).fill("https://docs.example.com/help");
     await page.getByRole("button", { name: /add to knowledge base/i }).click();
     await expect(page.getByRole("status")).toContainText("Help centre was added");
@@ -62,7 +62,7 @@ test.describe("Source library", () => {
       return route.fulfill({ status: 201, json: { source: { id: "pdf1", title: "guide.pdf", kind: "pdf", status: "ready" }, chunkCount: 1 } });
     });
     await page.goto("/dashboard/sources");
-    await page.getByRole("button", { name: "PDF" }).click();
+    await page.getByRole("button", { name: "Files" }).click();
     await page.locator('input[type="file"]').setInputFiles({ name: "guide.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%test") });
     await page.getByRole("button", { name: /add to knowledge base/i }).click();
     await expect(page.getByRole("status")).toContainText("guide.pdf was added");
@@ -72,10 +72,10 @@ test.describe("Source library", () => {
     let submitted = false;
     await page.route("**/api/sources", route => { if (route.request().method() === "POST") submitted = true; return route.fulfill({ json: { sources: [] } }); });
     await page.goto("/dashboard/sources");
-    await page.getByRole("button", { name: "PDF" }).click();
+    await page.getByRole("button", { name: "Files" }).click();
     await page.locator('input[type="file"]').setInputFiles({ name: "large.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(4 * 1024 * 1024 + 1, 1) });
     await page.getByRole("button", { name: /add to knowledge base/i }).click();
-    await expect(page.getByRole("alert")).toContainText("4 MB or smaller");
+    await expect(page.getByRole("alert")).toContainText("exceeds the 4 MB limit");
     expect(submitted).toBe(false);
   });
 
@@ -114,7 +114,7 @@ test.describe("Source library", () => {
 
   test("allows selecting multiple files in one batch", async ({ page }) => {
     await page.goto("/dashboard/sources");
-    await page.getByRole("button", { name: /file \(pdf/i }).click();
+    await page.getByRole("button", { name: "Files" }).click();
     const input = page.locator('input[type="file"]');
     await expect(input).toHaveAttribute("multiple", "");
     await input.setInputFiles([
