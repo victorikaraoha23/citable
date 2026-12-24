@@ -1,19 +1,25 @@
-import { getOpenRouter } from "@/lib/llm/openrouter";
+import {
+  getAIGatewayClient,
+  getEmbeddingModel,
+  getOpenRouterFallbackClient,
+  withOpenRouterFallback,
+} from "@/lib/llm/provider";
 
-export const EMBEDDING_MODEL = "openai/text-embedding-3-small";
+export const EMBEDDING_MODEL = getEmbeddingModel();
 
 export async function embedTexts(texts: string[]): Promise<number[][]> {
   if (!Array.isArray(texts) || texts.length === 0 || texts.some(text => typeof text !== "string" || !text.trim())) {
     throw new Error("At least one non-empty text is required");
   }
-  const openai = getOpenRouter();
-  const response = await openai.embeddings.create({
-    // OpenRouter requires the provider-qualified model slug. The unqualified
-    // OpenAI model name is not a valid OpenRouter embedding model ID.
-    model: EMBEDDING_MODEL,
-    input: texts,
-    encoding_format: "float",
-  });
+  const response = await withOpenRouterFallback(
+    async () => (await getAIGatewayClient()).embeddings.create({
+      model: getEmbeddingModel(), input: texts, encoding_format: "float",
+    }),
+    async () => getOpenRouterFallbackClient().embeddings.create({
+      model: process.env.OPENROUTER_FALLBACK_EMBEDDING_MODEL || "openai/text-embedding-3-small",
+      input: texts, encoding_format: "float",
+    }),
+  );
   if (!Array.isArray(response.data) || response.data.length !== texts.length) {
     throw new Error("Embedding provider returned an incomplete batch");
   }
