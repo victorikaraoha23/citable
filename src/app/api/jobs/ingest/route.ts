@@ -27,7 +27,7 @@ async function verifyRequest(req: Request, body: string): Promise<boolean> {
   const nextSigningKey = process.env.QSTASH_NEXT_SIGNING_KEY;
   const appUrl = process.env.APP_URL;
   if (!signature || !currentSigningKey || !nextSigningKey || !appUrl) return false;
-  const receiver = new Receiver({ currentSigningKey, nextSigningKey, devMode: false });
+  const receiver = new Receiver({ currentSigningKey, nextSigningKey, devMode: process.env.NODE_ENV !== "production" && process.env.QSTASH_DEV === "1" });
   const url = new URL("/api/jobs/ingest", appUrl).toString();
   try {
     await receiver.verify({ signature, body, url });
