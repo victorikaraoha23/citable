@@ -29,10 +29,10 @@ beforeEach(() => {
 });
 
 describe("Vercel AI Gateway provider", () => {
-  it("uses configurable, privacy-conscious default models", () => {
+  it("uses configurable defaults, including the free-tier eligible embedding model", () => {
     expect(DEFAULT_CHAT_MODEL).toBe("google/gemini-2.5-flash-lite");
     expect(DEFAULT_VISION_MODEL).toBe("google/gemini-2.5-flash-lite");
-    expect(DEFAULT_EMBEDDING_MODEL).toBe("openai/text-embedding-3-small");
+    expect(DEFAULT_EMBEDDING_MODEL).toBe("google/gemini-embedding-001");
   });
 
   it("creates the primary client against AI Gateway", async () => {
