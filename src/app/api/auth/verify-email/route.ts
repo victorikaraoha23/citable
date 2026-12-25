@@ -5,7 +5,7 @@ import { z } from "zod";
 const schema = z.object({
   userId: z.string().min(1).max(128),
   email: z.string().trim().email().max(254),
-  password: z.string().min(8).max(128),
+  password: z.string().min(10).max(128),
   code: z.string().trim().min(6).max(10),
 });
 function sameOrigin(request: Request) {
