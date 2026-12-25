@@ -9,17 +9,26 @@ import { normalizeOrigin } from "@/lib/widget/origins";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type WidgetAppearance = { primaryColor: string; panelColor: string; textColor: string; headerTitle: string; welcomeMessage: string; launcherLabel: string; headerImageUrl: string };
-const DEFAULT_APPEARANCE: WidgetAppearance = { primaryColor: "#173c2c", panelColor: "#ffffff", textColor: "#18231c", headerTitle: "Ask us anything", welcomeMessage: "Hi! Ask a question and I’ll look for an answer in our documentation.", launcherLabel: "Chat with us", headerImageUrl: "" };
+type LauncherStyle = "bubble" | "support" | "robot" | "text" | "image";
+type WidgetAppearance = { primaryColor: string; panelColor: string; textColor: string; headerTitle: string; welcomeMessage: string; launcherLabel: string; headerImageUrl: string; launcherStyle: LauncherStyle; launcherImageUrl: string };
+const DEFAULT_APPEARANCE: WidgetAppearance = { primaryColor: "#173c2c", panelColor: "#ffffff", textColor: "#18231c", headerTitle: "Ask us anything", welcomeMessage: "Hi! Ask a question and I’ll look for an answer in our documentation.", launcherLabel: "Chat with us", headerImageUrl: "", launcherStyle: "bubble", launcherImageUrl: "" };
 const COLOR = /^#[0-9a-fA-F]{6}$/;
+const LAUNCHER_STYLES = new Set<LauncherStyle>(["bubble", "support", "robot", "text", "image"]);
+
+function safeImageUrl(value: string): string {
+  if (!value) return "";
+  try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password ? url.toString().slice(0, 1000) : ""; }
+  catch { return ""; }
+}
+
 function parseAppearance(value: unknown): WidgetAppearance {
   const input = value && typeof value === "object" ? value as Record<string, unknown> : {};
   const color = (key: keyof WidgetAppearance, fallback: string) => typeof input[key] === "string" && COLOR.test(input[key] as string) ? input[key] as string : fallback;
   const text = (key: keyof WidgetAppearance, fallback: string, max: number) => typeof input[key] === "string" ? (input[key] as string).trim().slice(0, max) : fallback;
-  let image = text("headerImageUrl", "", 1000);
-  try { if (image && new URL(image).protocol !== "https:") image = ""; } catch { image = ""; }
-  return { primaryColor: color("primaryColor", DEFAULT_APPEARANCE.primaryColor), panelColor: color("panelColor", DEFAULT_APPEARANCE.panelColor), textColor: color("textColor", DEFAULT_APPEARANCE.textColor), headerTitle: text("headerTitle", DEFAULT_APPEARANCE.headerTitle, 80), welcomeMessage: text("welcomeMessage", DEFAULT_APPEARANCE.welcomeMessage, 300), launcherLabel: text("launcherLabel", DEFAULT_APPEARANCE.launcherLabel, 40), headerImageUrl: image };
+  const launcherStyle = typeof input.launcherStyle === "string" && LAUNCHER_STYLES.has(input.launcherStyle as LauncherStyle) ? input.launcherStyle as LauncherStyle : DEFAULT_APPEARANCE.launcherStyle;
+  return { primaryColor: color("primaryColor", DEFAULT_APPEARANCE.primaryColor), panelColor: color("panelColor", DEFAULT_APPEARANCE.panelColor), textColor: color("textColor", DEFAULT_APPEARANCE.textColor), headerTitle: text("headerTitle", DEFAULT_APPEARANCE.headerTitle, 80), welcomeMessage: text("welcomeMessage", DEFAULT_APPEARANCE.welcomeMessage, 300), launcherLabel: text("launcherLabel", DEFAULT_APPEARANCE.launcherLabel, 40), headerImageUrl: safeImageUrl(text("headerImageUrl", "", 1000)), launcherStyle, launcherImageUrl: safeImageUrl(text("launcherImageUrl", "", 1000)) };
 }
+
 async function authorized(req: Request, workspaceId: string) {
   return workspaceId ? hasWorkspaceAccess(req, workspaceId) : false;
 }
@@ -30,8 +39,7 @@ export async function GET(req: Request): Promise<Response> {
     if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required." } }, { status: 400 });
     if (!(await authorized(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
     const db = getDb();
-    const [record] = await db.select({ widgetKey: workspace.widgetKey, allowedOrigins: workspace.widgetAllowedOrigins })
-      .from(workspace).where(eq(workspace.id, workspaceId)).limit(1);
+    const [record] = await db.select({ widgetKey: workspace.widgetKey, allowedOrigins: workspace.widgetAllowedOrigins }).from(workspace).where(eq(workspace.id, workspaceId)).limit(1);
     if (!record) return NextResponse.json({ error: { code: "NOT_FOUND", message: "Workspace not found." } }, { status: 404 });
     const [agent] = await db.select({ settings: agentConfig.settings }).from(agentConfig).where(eq(agentConfig.workspaceId, workspaceId)).limit(1);
     const settings = agent?.settings && typeof agent.settings === "object" ? agent.settings as Record<string, unknown> : {};
@@ -48,8 +56,8 @@ export async function POST(req: Request): Promise<Response> {
     const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
     if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required." } }, { status: 400 });
     if (!(await authorized(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
-    if (!Array.isArray(body.allowedOrigins) || body.allowedOrigins.length < 1 || body.allowedOrigins.length > 10) {
-      return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Add between 1 and 10 website origins." } }, { status: 400 });
+    if (!Array.isArray(body.allowedOrigins) || body.allowedOrigins.length > 10) {
+      return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Add up to 10 website origins." } }, { status: 400 });
     }
     const origins = body.allowedOrigins.map((item: unknown) => typeof item === "string" ? normalizeOrigin(item.trim()) : null);
     if (origins.some((item: string | null) => !item) || new Set(origins).size !== origins.length) {
