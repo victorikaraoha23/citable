@@ -2,13 +2,24 @@ import { readJsonBody, isRequestBodyTooLarge, isRequestBodyInvalid } from "@/lib
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
-import { getDb, workspace } from "@/lib/db";
+import { getDb, workspace, agentConfig } from "@/lib/db";
 import { hasWorkspaceAccess } from "@/lib/security/auth";
 import { normalizeOrigin } from "@/lib/widget/origins";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+type WidgetAppearance = { primaryColor: string; panelColor: string; textColor: string; headerTitle: string; welcomeMessage: string; launcherLabel: string; headerImageUrl: string };
+const DEFAULT_APPEARANCE: WidgetAppearance = { primaryColor: "#173c2c", panelColor: "#ffffff", textColor: "#18231c", headerTitle: "Ask us anything", welcomeMessage: "Hi! Ask a question and I’ll look for an answer in our documentation.", launcherLabel: "Chat with us", headerImageUrl: "" };
+const COLOR = /^#[0-9a-fA-F]{6}$/;
+function parseAppearance(value: unknown): WidgetAppearance {
+  const input = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const color = (key: keyof WidgetAppearance, fallback: string) => typeof input[key] === "string" && COLOR.test(input[key] as string) ? input[key] as string : fallback;
+  const text = (key: keyof WidgetAppearance, fallback: string, max: number) => typeof input[key] === "string" ? (input[key] as string).trim().slice(0, max) : fallback;
+  let image = text("headerImageUrl", "", 1000);
+  try { if (image && new URL(image).protocol !== "https:") image = ""; } catch { image = ""; }
+  return { primaryColor: color("primaryColor", DEFAULT_APPEARANCE.primaryColor), panelColor: color("panelColor", DEFAULT_APPEARANCE.panelColor), textColor: color("textColor", DEFAULT_APPEARANCE.textColor), headerTitle: text("headerTitle", DEFAULT_APPEARANCE.headerTitle, 80), welcomeMessage: text("welcomeMessage", DEFAULT_APPEARANCE.welcomeMessage, 300), launcherLabel: text("launcherLabel", DEFAULT_APPEARANCE.launcherLabel, 40), headerImageUrl: image };
+}
 async function authorized(req: Request, workspaceId: string) {
   return workspaceId ? hasWorkspaceAccess(req, workspaceId) : false;
 }
@@ -18,10 +29,13 @@ export async function GET(req: Request): Promise<Response> {
     const workspaceId = new URL(req.url).searchParams.get("workspaceId") || "";
     if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required." } }, { status: 400 });
     if (!(await authorized(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
-    const [record] = await getDb().select({ widgetKey: workspace.widgetKey, allowedOrigins: workspace.widgetAllowedOrigins })
+    const db = getDb();
+    const [record] = await db.select({ widgetKey: workspace.widgetKey, allowedOrigins: workspace.widgetAllowedOrigins })
       .from(workspace).where(eq(workspace.id, workspaceId)).limit(1);
     if (!record) return NextResponse.json({ error: { code: "NOT_FOUND", message: "Workspace not found." } }, { status: 404 });
-    return NextResponse.json({ widgetKey: record.widgetKey, allowedOrigins: record.allowedOrigins || [] });
+    const [agent] = await db.select({ settings: agentConfig.settings }).from(agentConfig).where(eq(agentConfig.workspaceId, workspaceId)).limit(1);
+    const settings = agent?.settings && typeof agent.settings === "object" ? agent.settings as Record<string, unknown> : {};
+    return NextResponse.json({ widgetKey: record.widgetKey, allowedOrigins: record.allowedOrigins || [], appearance: parseAppearance(settings.widgetAppearance) });
   } catch (error) {
     console.error("Widget config read failed:", error);
     return NextResponse.json({ error: { code: "INTERNAL_ERROR", message: "Could not load widget settings." } }, { status: 500 });
@@ -41,11 +55,17 @@ export async function POST(req: Request): Promise<Response> {
     if (origins.some((item: string | null) => !item) || new Set(origins).size !== origins.length) {
       return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Use unique website origins only, such as https://example.com. Do not include paths." } }, { status: 400 });
     }
-    const [existing] = await getDb().select({ widgetKey: workspace.widgetKey }).from(workspace).where(eq(workspace.id, workspaceId)).limit(1);
+    const db = getDb();
+    const [existing] = await db.select({ widgetKey: workspace.widgetKey }).from(workspace).where(eq(workspace.id, workspaceId)).limit(1);
     if (!existing) return NextResponse.json({ error: { code: "NOT_FOUND", message: "Workspace not found." } }, { status: 404 });
     const widgetKey = body.rotate === true || !existing.widgetKey ? randomBytes(24).toString("base64url") : existing.widgetKey;
-    await getDb().update(workspace).set({ widgetKey, widgetAllowedOrigins: origins as string[] }).where(eq(workspace.id, workspaceId));
-    return NextResponse.json({ widgetKey, allowedOrigins: origins });
+    await db.update(workspace).set({ widgetKey, widgetAllowedOrigins: origins as string[] }).where(eq(workspace.id, workspaceId));
+    const [agent] = await db.select().from(agentConfig).where(eq(agentConfig.workspaceId, workspaceId)).limit(1);
+    const settings = agent?.settings && typeof agent.settings === "object" ? agent.settings as Record<string, unknown> : {};
+    const appearance = parseAppearance(body.appearance ?? settings.widgetAppearance);
+    if (agent) await db.update(agentConfig).set({ settings: { ...settings, widgetAppearance: appearance }, updatedAt: new Date() }).where(eq(agentConfig.id, agent.id));
+    else await db.insert(agentConfig).values({ workspaceId, instructions: "", tone: "professional", settings: { widgetAppearance: appearance } });
+    return NextResponse.json({ widgetKey, allowedOrigins: origins, appearance });
   } catch (error) {
     if (isRequestBodyTooLarge(error)) return NextResponse.json({ error: { code: "REQUEST_TOO_LARGE", message: "Request body is too large." } }, { status: 413 });
     if (isRequestBodyInvalid(error)) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Request body must be a valid JSON object." } }, { status: 400 });
