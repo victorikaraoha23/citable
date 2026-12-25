@@ -23,7 +23,7 @@ export default function WidgetSettingsPage() {
     setWorkspaceId(id);
     if (!id) { setLoading(false); return; }
     fetch(`/api/widget/config?workspaceId=${encodeURIComponent(id)}`, { headers: workspaceHeaders() })
-      .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error?.message || "Could not load widget settings."); setConfig(data); setOriginText((data.allowedOrigins || []).join("\n")); })
+      .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error?.message || "Could not load widget settings."); setConfig({ ...data, appearance: { ...defaultAppearance, ...(data.appearance || config.appearance || {}) } }); setOriginText((data.allowedOrigins || []).join("\n")); })
       .catch(err => setError(err instanceof Error ? err.message : "Could not load widget settings."))
       .finally(() => setLoading(false));
   }, []);
@@ -35,7 +35,7 @@ export default function WidgetSettingsPage() {
       const response = await fetch("/api/widget/config", { method: "POST", headers: { "Content-Type": "application/json", ...workspaceHeaders() }, body: JSON.stringify({ workspaceId, allowedOrigins, rotate, appearance: config.appearance }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error?.message || "Could not save widget settings.");
-      setConfig(data); setOriginText(data.allowedOrigins.join("\n")); setNotice(rotate ? "Widget key rotated. Replace the old embed code on your website." : "Widget settings saved.");
+      setConfig({ ...data, appearance: { ...defaultAppearance, ...(data.appearance || config.appearance || {}) } }); setOriginText(data.allowedOrigins.join("\n")); setNotice(rotate ? "Widget key rotated. Replace the old embed code on your website." : "Widget settings saved.");
     } catch (err) { setError(err instanceof Error ? err.message : "Could not save widget settings."); }
     finally { setSaving(false); }
   }
