@@ -45,6 +45,6 @@ export async function GET(req: Request, context: { params: Promise<{ key: string
   const [agent] = await db.select({ settings: agentConfig.settings }).from(agentConfig).where(eq(agentConfig.workspaceId, record.id)).limit(1);
   const settings = agent?.settings && typeof agent.settings === "object" ? agent.settings as Record<string, unknown> : {};
   return NextResponse.json({ appearance: sanitize(settings.widgetAppearance) }, {
-    headers: { "Access-Control-Allow-Origin": origin, "Vary": "Origin", "Cache-Control": "public, max-age=60, stale-while-revalidate=300" },
+    headers: { "Access-Control-Allow-Origin": origin, "Vary": "Origin", "Cache-Control": "no-store" },
   });
 }
