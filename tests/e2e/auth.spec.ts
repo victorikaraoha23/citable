@@ -14,8 +14,6 @@ test.describe("WorkOS authentication boundaries", () => {
     expect(html).toContain("Email address");
     expect(html).toContain("Password");
     expect(html).toContain("Sign in");
-    expect(html).toContain("Company SSO");
-    expect(html).toContain("other sign-in options");
     expect(html).not.toContain("Continue to sign in");
   });
 
@@ -38,18 +36,25 @@ test.describe("WorkOS authentication boundaries", () => {
     expect(html).toContain("Send reset instructions");
   });
 
-  test("credential endpoints reject GET requests while the explicit SSO entry redirects to WorkOS", async ({ request }) => {
+  test("credential endpoints reject GET requests and hosted SSO routes are absent", async ({ request }) => {
     expect((await request.get("/api/auth/sign-in", { maxRedirects: 0 })).status()).toBe(405);
     expect((await request.get("/api/auth/sign-up", { maxRedirects: 0 })).status()).toBe(405);
-    const sso = await request.get("/api/auth/sso", { maxRedirects: 0 });
-    expect(sso.status()).toBe(307);
-    expect(sso.headers().location).toMatch(/^https:\/\/api\.workos\.com\/user_management\/authorize\?/);
+    expect((await request.get("/api/auth/sso", { maxRedirects: 0 })).status()).toBe(404);
+    expect((await request.get("/callback", { maxRedirects: 0 })).status()).toBe(404);
   });
 
-  test("authentication endpoints reject cross-origin requests", async ({ request }) => {
+  test("authentication endpoints reject cross-origin requests but accept the current host origin", async ({ request }) => {
     const body = { email: "person@example.com", password: "not-a-real-password", firstName: "Test", lastName: "User" };
     expect((await request.post("/api/auth/sign-in", { headers: { origin: "https://attacker.example" }, data: body })).status()).toBe(403);
     expect((await request.post("/api/auth/sign-up", { headers: { origin: "https://attacker.example" }, data: body })).status()).toBe(403);
+
+    const page = await request.get("/sign-in");
+    const sameOrigin = new URL(page.url()).origin;
+    const sameOriginResponse = await request.post("/api/auth/sign-in", {
+      headers: { origin: sameOrigin },
+      data: { email: "person@example.com", password: "not-a-real-password" },
+    });
+    expect(sameOriginResponse.status()).not.toBe(403);
   });
 
   for (const route of protectedRoutes) {
