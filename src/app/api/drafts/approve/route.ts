@@ -65,9 +65,11 @@ export async function POST(req: Request): Promise<Response> {
     // Re-run the exact customer question against the newly approved knowledge.
     // This creates a fresh answer record and applies the normal retrieval/citation rules.
     const [originalQuestion] = await db.select({ text: question.text }).from(question).where(eq(question.id, row.questionId)).limit(1);
-    const reanswer = originalQuestion
-      ? await askWorkspaceQuestion(workspaceId, originalQuestion.text, "web")
-      : null;
+    let reanswer = null;
+    if (originalQuestion) {
+      try { reanswer = await askWorkspaceQuestion(workspaceId, originalQuestion.text, "web"); }
+      catch (reanswerError) { console.error("Knowledge was approved, but the original question could not be re-answered:", reanswerError); }
+    }
 
     return NextResponse.json({
       reanswer: reanswer && reanswer.status === 200 ? {
