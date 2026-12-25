@@ -26,6 +26,7 @@ export default function GapsPage() {
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<Record<string, DraftView>>({});
+  const [reanswered, setReanswered] = useState<{ question: string; answer: string; covered: boolean; citations: Array<{ sourceTitle?: string; quote?: string }> } | null>(null);
 
   useEffect(() => {
     setWorkspaceId(getStoredWorkspace()?.id || "");
@@ -101,6 +102,7 @@ export default function GapsPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message || "Could not approve draft");
+      setReanswered({ question: gap.questionText, answer: data.reanswer?.answer || "The answer was added to knowledge, but Citable could not generate a fresh response. Ask the question again in Ask Citable.", covered: Boolean(data.reanswer?.covered), citations: data.reanswer?.citations || [] });
       await fetchGaps();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not approve draft");
@@ -114,6 +116,11 @@ export default function GapsPage() {
       {!workspaceId ? <WorkspaceGate description="Knowledge gaps are created when Citable cannot find enough evidence to answer a question. Create a workspace and start asking." /> : (
         <>
           {error && <Card><CardContent className="p-4"><p className="text-sm text-rose-600">{error}</p></CardContent></Card>}
+          {reanswered && <Card className="border-primary/30"><CardContent className="space-y-3 p-5">
+            <div><p className="text-xs font-semibold uppercase tracking-wide text-primary">Original question re-answered</p><p className="mt-1 font-medium">{reanswered.question}</p></div>
+            <p className="whitespace-pre-wrap text-sm leading-6">{reanswered.answer}</p>
+            {reanswered.citations.length > 0 && <div className="border-t border-border pt-3"><p className="mb-2 text-xs font-semibold text-muted-foreground">Sources used</p>{reanswered.citations.map((citation, index) => <div key={`${citation.sourceTitle || "source"}-${index}`} className="mb-2 rounded-lg bg-muted/50 p-3 text-xs"><p className="font-semibold">{citation.sourceTitle || "Approved knowledge"}</p>{citation.quote && <p className="mt-1 text-muted-foreground">“{citation.quote}”</p>}</div>)}</div>}
+          </CardContent></Card>}
           {loading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading gaps…</p> :
             gaps.length === 0 ? <Card><CardContent className="p-8 text-center">
               <p className="font-medium">No open knowledge gaps</p>
