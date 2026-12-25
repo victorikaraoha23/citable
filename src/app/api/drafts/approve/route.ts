@@ -4,6 +4,8 @@ import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { getDb, draft, gap, source, chunk } from "@/lib/db";
 import { embedText } from "@/lib/embedding/embed";
+import { askWorkspaceQuestion } from "@/lib/ask-workspace-question";
+import { question } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,7 +33,7 @@ export async function POST(req: Request): Promise<Response> {
 
     if (!(await hasWorkspaceAccess(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
     const db = getDb();
-    const [row] = await db.select({ draftRow: draft, gapRow: gap })
+    const [row] = await db.select({ draftRow: draft, gapRow: gap, questionId: gap.questionId })
       .from(draft).innerJoin(gap, eq(gap.id, draft.gapId))
       .where(and(eq(draft.id, draftId), eq(gap.workspaceId, workspaceId)));
     if (!row || row.draftRow.approvedAt || row.gapRow.status === "closed") {
@@ -61,7 +63,20 @@ export async function POST(req: Request): Promise<Response> {
       return { newSource, newChunk };
     });
 
+    // Re-run the exact customer question against the newly approved knowledge.
+    // This creates a fresh answer record and applies the normal retrieval/citation rules.
+    const [originalQuestion] = await db.select({ text: question.text }).from(question).where(eq(question.id, row.questionId)).limit(1);
+    const reanswer = originalQuestion
+      ? await askWorkspaceQuestion(workspaceId, originalQuestion.text, "web")
+      : null;
+
     return NextResponse.json({
+      reanswer: reanswer && reanswer.status === 200 ? {
+        answer: reanswer.answer,
+        citations: reanswer.citations,
+        confidence: reanswer.confidence,
+        covered: reanswer.covered,
+      } : null,
       source: { id: result.newSource.id, title: result.newSource.title },
       chunk: { id: result.newChunk.id, text: result.newChunk.text, sourceId: result.newChunk.sourceId },
       gap: { id: row.gapRow.id, status: "closed" },
