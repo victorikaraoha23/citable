@@ -112,7 +112,7 @@
     const launcherStyle = ["bubble", "support", "robot", "text", "image"].includes(a.launcherStyle) ? a.launcherStyle : "bubble";
     if (launcherStyle === "image" && launcherImage) setAvatar(toggleIcon, launcherImage, "✦");
     else {
-      toggleIcon.textContent = launcherStyle === "robot" ? "🤖" : launcherStyle === "support" ? "☏" : "▰";
+      toggleIcon.textContent = launcherStyle === "robot" ? "🤖" : launcherStyle === "support" ? "🎧" : "💬";
       if (launcherStyle === "text") { toggleIcon.style.display = "none"; }
       else { toggleIcon.style.display = "grid"; }
     }
