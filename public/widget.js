@@ -3,6 +3,11 @@
   const key = script && script.dataset.key;
   if (!key || !/^[A-Za-z0-9_-]{24,80}$/.test(key)) return;
   const apiBase = new URL(script.src).origin;
+  fetch(`${apiBase}/api/widget/`${encodeURIComponent(key)}/appearance`, { headers: { Accept: "application/json" }, cache: "no-store" })
+    .then(response => response.ok ? response.json() : null)
+    .then(data => {
+      if (!data || !data.appearance) return;
+      const remoteAppearance = data.appearance;
   const defaults = { primaryColor: "#173c2c", panelColor: "#ffffff", textColor: "#18231c", headerTitle: "Ask us anything", welcomeMessage: "Hi! Ask a question and I’ll look for an answer in our documentation.", launcherLabel: "Chat with us", headerImageUrl: "", launcherStyle: "bubble", launcherImageUrl: "" };
 
   const host = document.createElement("div");
@@ -115,7 +120,7 @@
     toggle.style.minHeight = launcherStyle === "text" ? "46px" : "54px";
     toggle.setAttribute("aria-label", typeof a.launcherLabel === "string" && a.launcherLabel ? a.launcherLabel : "Open chat");
   }
-  applyAppearance(defaults);
+  applyAppearance(remoteAppearance);
 
   function updateViewportHeight() {
     const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
@@ -125,10 +130,7 @@
   window.addEventListener("resize", updateViewportHeight, { passive: true });
   if (window.visualViewport) window.visualViewport.addEventListener("resize", updateViewportHeight, { passive: true });
 
-  fetch(`${apiBase}/api/widget/${encodeURIComponent(key)}/appearance`, { headers: { Accept: "application/json" }, cache: "no-store" })
-    .then(response => response.ok ? response.json() : null)
-    .then(data => { if (data && data.appearance) applyAppearance(data.appearance); })
-    .catch(() => {});
+
 
   function addMessage(text, type, citations) {
     const item = document.createElement("div"); item.className = `msg ${type}`; item.textContent = text;
@@ -150,4 +152,7 @@
     } catch (error) { addMessage(error instanceof Error ? error.message : "Unable to connect. Please try again.", "bot"); }
     finally { send.disabled = false; send.textContent = "Send"; input.focus({ preventScroll: true }); }
   });
+})();
+
+    });
 })();
