@@ -37,8 +37,6 @@ test.describe("Knowledge-gap review workflow", () => {
     await expect.poll(() => savedDraft).toBe(true);
     await expect.poll(() => approved).toBe(true);
     await expect(page.getByText("Original question re-answered")).toBeVisible();
-    await expect(page.getByText("Annual plans are refundable within 14 days.")).toBeVisible();
-    await expect(page.getByText("Original question re-answered")).toBeVisible();
-    await expect(page.getByText("Annual plans are refundable within 14 days.")).toBeVisible();
+    await expect(page.getByText("Annual plans are refundable within 14 days.").first()).toBeVisible();
   });
 });
