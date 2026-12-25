@@ -3,7 +3,7 @@
   const key = script && script.dataset.key;
   if (!key || !/^[A-Za-z0-9_-]{24,80}$/.test(key)) return;
   const apiBase = new URL(script.src).origin;
-  fetch(`${apiBase}/api/widget/`${encodeURIComponent(key)}/appearance`, { headers: { Accept: "application/json" }, cache: "no-store" })
+  fetch(`${apiBase}/api/widget/${encodeURIComponent(key)}/appearance`, { headers: { Accept: "application/json" }, cache: "no-store" })
     .then(response => response.ok ? response.json() : null)
     .then(data => {
       if (!data || !data.appearance) return;
@@ -152,7 +152,5 @@
     } catch (error) { addMessage(error instanceof Error ? error.message : "Unable to connect. Please try again.", "bot"); }
     finally { send.disabled = false; send.textContent = "Send"; input.focus({ preventScroll: true }); }
   });
-})();
-
     });
 })();
