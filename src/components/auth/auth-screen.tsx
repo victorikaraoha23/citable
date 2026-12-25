@@ -89,7 +89,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
                   <span className="h-px flex-1 bg-[#e8ede8] dark:bg-white/10" />
                 </div>
                 <Link href="/api/auth/sso" className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-[#dfe7df] bg-white px-5 text-[13px] font-semibold text-[#294a36] transition hover:bg-[#f5f8f4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6f9c7b] focus-visible:ring-offset-2 dark:border-white/10 dark:bg-white/[.04] dark:text-[#d8e9dc] dark:hover:bg-white/[.08]">
-                  Continue with company SSO
+                  Company SSO & other sign-in options
                 </Link>
               </>
             )}
