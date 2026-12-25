@@ -25,7 +25,7 @@ test.describe("Knowledge-gap review workflow", () => {
     await page.route("**/api/gaps?**", route => route.fulfill({ json: { gaps: [{ ...gap, status: approved ? "closed" : draftCreated ? "drafted" : "open", draftId: draftCreated ? "draft-1" : null, draft: draftCreated ? { title: "Annual refunds", body: "Annual plans are refundable within 14 days.", notes: "Review the timeframe." } : null }] } }));
     await page.route("**/api/gaps/gap-1/draft", async route => { draftCreated = true; return route.fulfill({ json: { draft: { id: "draft-1" } } }); });
     await page.route("**/api/drafts/draft-1", async route => { if (route.request().method() === "PATCH") savedDraft = true; return route.fulfill({ json: { draft: { id: "draft-1" } } }); });
-    await page.route("**/api/drafts/approve", async route => { approved = true; return route.fulfill({ json: { success: true } }); });
+    await page.route("**/api/drafts/approve", async route => { approved = true; return route.fulfill({ json: { success: true, reanswer: { answer: "Annual plans are refundable within 14 days.", covered: true, confidence: 0.94, citations: [{ sourceTitle: "Annual refunds", quote: "Annual plans are refundable within 14 days." }] } } }); });
 
     await page.goto("/dashboard/gaps");
     await expect(page.getByText("Can annual plans be refunded?")).toBeVisible();
@@ -36,6 +36,8 @@ test.describe("Knowledge-gap review workflow", () => {
     await page.getByRole("button", { name: /approve and add to knowledge/i }).click();
     await expect.poll(() => savedDraft).toBe(true);
     await expect.poll(() => approved).toBe(true);
+    await expect(page.getByText("Original question re-answered")).toBeVisible();
+    await expect(page.getByText("Annual plans are refundable within 14 days.")).toBeVisible();
     await expect(page.getByText("Original question re-answered")).toBeVisible();
     await expect(page.getByText("Annual plans are refundable within 14 days.")).toBeVisible();
   });
