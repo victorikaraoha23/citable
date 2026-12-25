@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { getStoredWorkspace, workspaceHeaders } from "@/lib/workspace-client";
 import { WorkspaceGate } from "@/components/workspace-gate";
@@ -66,7 +67,7 @@ export default function WidgetSettingsPage() {
         <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Live preview</p>
         <div className="ml-auto w-full max-w-[340px] overflow-hidden rounded-2xl border border-border shadow-lg" style={{ backgroundColor: config.appearance.panelColor, color: config.appearance.textColor }}>
           <div className="flex items-center gap-3 p-4 text-white" style={{ backgroundColor: config.appearance.primaryColor }}>
-            {config.appearance.headerImageUrl && <img src={config.appearance.headerImageUrl} alt="" className="h-9 w-9 rounded-lg object-cover" />}
+            {config.appearance.headerImageUrl && <Image src={config.appearance.headerImageUrl} alt="" width={36} height={36} unoptimized className="h-9 w-9 rounded-lg object-cover" />}
             <span className="text-sm font-semibold">{config.appearance.headerTitle || "Widget title"}</span>
           </div>
           <div className="min-h-24 p-3"><p className="max-w-[90%] rounded-xl border border-black/10 bg-black/[.04] p-3 text-xs leading-5">{config.appearance.welcomeMessage || "Your welcome message appears here."}</p></div>
