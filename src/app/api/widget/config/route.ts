@@ -56,8 +56,8 @@ export async function POST(req: Request): Promise<Response> {
     const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
     if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required." } }, { status: 400 });
     if (!(await authorized(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
-    if (!Array.isArray(body.allowedOrigins) || body.allowedOrigins.length < 1 || body.allowedOrigins.length > 10) {
-      return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Connect between 1 and 10 websites." } }, { status: 400 });
+    if (!Array.isArray(body.allowedOrigins) || body.allowedOrigins.length > 10) {
+      return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Add up to 10 website origins." } }, { status: 400 });
     }
     const origins = body.allowedOrigins.map((item: unknown) => typeof item === "string" ? normalizeOrigin(item.trim()) : null);
     if (origins.some((item: string | null) => !item) || new Set(origins).size !== origins.length) {
