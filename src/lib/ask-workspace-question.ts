@@ -92,7 +92,7 @@ export async function askWorkspaceQuestion(workspaceId: string, questionText: st
     questionRow = reservation.row;
   }
   const replaceExistingAnswer = Boolean(existingQuestionId);
-  const persistAnswer = async (values: { text: string; confidence: number; citations: typeof answer.$inferInsert.citations }) => {
+  const persistAnswer = async (values: Pick<typeof answer.$inferInsert, "text" | "confidence" | "citations">) => {
     if (replaceExistingAnswer) {
       const [existingAnswer] = await getDb().select({ id: answer.id }).from(answer).where(eq(answer.questionId, questionRow.id)).limit(1);
       if (existingAnswer) {
