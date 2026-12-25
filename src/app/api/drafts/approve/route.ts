@@ -2,10 +2,9 @@ import { readJsonBody, isRequestBodyTooLarge, isRequestBodyInvalid } from "@/lib
 import { hasWorkspaceAccess } from "@/lib/security/auth";
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { getDb, draft, gap, source, chunk } from "@/lib/db";
+import { getDb, draft, gap, source, chunk, question } from "@/lib/db";
 import { embedText } from "@/lib/embedding/embed";
 import { askWorkspaceQuestion } from "@/lib/ask-workspace-question";
-import { question } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
