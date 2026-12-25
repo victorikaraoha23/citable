@@ -67,22 +67,41 @@ function parseEmbedding(value: string | null): number[] | null {
   }
 }
 
-export async function askWorkspaceQuestion(workspaceId: string, questionText: string, channel: "web" | "widget" = "web") {
-  const reservation = await reserveQuestion(workspaceId, questionText, channel);
-  if (!reservation.row) {
-    const isRateLimit = reservation.limit === "rate";
-    const isWidgetLimit = reservation.limit === "widget";
-    return {
-      status: 429 as const,
-      error: {
-        code: isRateLimit ? "RATE_LIMITED" : "DAILY_LIMIT_REACHED",
-        message: isRateLimit ? "You are sending messages too quickly. Please wait a moment and try again." : isWidgetLimit
-          ? "This website chat has reached its 50-question daily limit. Please try again tomorrow."
-          : `This workspace has reached its ${MAX_DAILY_QUESTIONS}-question daily limit. Try again tomorrow.`,
-      },
-    };
+export async function askWorkspaceQuestion(workspaceId: string, questionText: string, channel: "web" | "widget" = "web", existingQuestionId?: string) {
+  let questionRow: typeof question.$inferSelect;
+  if (existingQuestionId) {
+    const [existingQuestion] = await getDb().select().from(question)
+      .where(and(eq(question.id, existingQuestionId), eq(question.workspaceId, workspaceId))).limit(1);
+    if (!existingQuestion) return { status: 404 as const, error: { code: "QUESTION_NOT_FOUND", message: "Original question not found." } };
+    questionRow = existingQuestion;
+  } else {
+    const reservation = await reserveQuestion(workspaceId, questionText, channel);
+    if (!reservation.row) {
+      const isRateLimit = reservation.limit === "rate";
+      const isWidgetLimit = reservation.limit === "widget";
+      return {
+        status: 429 as const,
+        error: {
+          code: isRateLimit ? "RATE_LIMITED" : "DAILY_LIMIT_REACHED",
+          message: isRateLimit ? "You are sending messages too quickly. Please wait a moment and try again." : isWidgetLimit
+            ? "This website chat has reached its 50-question daily limit. Please try again tomorrow."
+            : `This workspace has reached its ${MAX_DAILY_QUESTIONS}-question daily limit. Try again tomorrow.`,
+        },
+      };
+    }
+    questionRow = reservation.row;
   }
-  const questionRow = reservation.row;
+  const replaceExistingAnswer = Boolean(existingQuestionId);
+  const persistAnswer = async (values: { text: string; confidence: number; citations: typeof answer.$inferInsert.citations }) => {
+    if (replaceExistingAnswer) {
+      const [existingAnswer] = await getDb().select({ id: answer.id }).from(answer).where(eq(answer.questionId, questionRow.id)).limit(1);
+      if (existingAnswer) {
+        await getDb().update(answer).set(values).where(eq(answer.id, existingAnswer.id));
+        return;
+      }
+    }
+    await getDb().insert(answer).values({ questionId: questionRow.id, ...values });
+  };
   const businessSources = await getDb().select({ title: sourceTable.title }).from(sourceTable).where(and(eq(sourceTable.workspaceId, workspaceId), eq(sourceTable.status, "ready")));
   const businessContextTitles = businessSources.map((item) => item.title).slice(0, 40);
   const queryEmbedding = await embedText(questionText);
@@ -139,7 +158,7 @@ export async function askWorkspaceQuestion(workspaceId: string, questionText: st
   const modelResult = await generateAnswer(questionText, retrieved.map(({ id, text, sourceId, sourceTitle, anchor }) => ({ id, text, sourceId, sourceTitle, sourceUrl: anchor?.startsWith("http") ? anchor : undefined, anchor })), businessContextTitles);
   if (modelResult.intent === "greeting") {
     const greeting = modelResult.answer || "Hello! I can help with questions about this business, its products, services, and policies. What would you like to know?";
-    await getDb().insert(answer).values({ questionId: questionRow.id, text: greeting, confidence: 100, citations: [] });
+    await persistAnswer({ text: greeting, confidence: 100, citations: [] });
     return { status: 200 as const, answer: greeting, citations: [], confidence: 1, covered: true, intent: modelResult.intent, gap: null };
   }
   if (modelResult.intent === "out_of_scope") modelResult.answer = "I’m here to help with questions about this business, its products, services, and policies. Is there something related to the business I can help with?";
@@ -167,8 +186,7 @@ export async function askWorkspaceQuestion(workspaceId: string, questionText: st
   };
   const gapResult = modelResult.intent === "out_of_scope" ? { isGap: true, reason: "out_of_scope" } : shouldCreateGap(result, scored.map((item) => item.score));
 
-  await getDb().insert(answer).values({
-    questionId: questionRow.id,
+  await persistAnswer({
     text: result.answer,
     confidence: Math.round(result.confidence * 100),
     citations: result.citations,
