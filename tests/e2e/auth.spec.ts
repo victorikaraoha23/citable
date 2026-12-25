@@ -14,7 +14,7 @@ test.describe("WorkOS authentication boundaries", () => {
     expect(html).toContain("Email address");
     expect(html).toContain("Password");
     expect(html).toContain("Sign in");
-    expect(html).toContain("Continue with company SSO");
+    expect(html).toContain("Company SSO & other sign-in options");
     expect(html).not.toContain("Continue to sign in");
   });
 
