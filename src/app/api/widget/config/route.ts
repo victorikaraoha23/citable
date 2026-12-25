@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, workspace, agentConfig } from "@/lib/db";
 import { hasWorkspaceAccess } from "@/lib/security/auth";
-import { normalizeOrigin } from "@/lib/widget/origins";
+import { isSameWebsiteOrigin, normalizeOrigin } from "@/lib/widget/origins";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,12 +56,15 @@ export async function POST(req: Request): Promise<Response> {
     const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
     if (!workspaceId) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "workspaceId is required." } }, { status: 400 });
     if (!(await authorized(req, workspaceId))) return NextResponse.json({ error: { code: "WORKSPACE_ACCESS_DENIED", message: "Workspace access denied." } }, { status: 403 });
-    if (!Array.isArray(body.allowedOrigins) || body.allowedOrigins.length > 10) {
-      return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Add up to 10 website origins." } }, { status: 400 });
+    if (!Array.isArray(body.allowedOrigins) || body.allowedOrigins.length > 2) {
+      return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Connect one website. You may add its matching www or non-www address." } }, { status: 400 });
     }
     const origins = body.allowedOrigins.map((item: unknown) => typeof item === "string" ? normalizeOrigin(item.trim()) : null);
     if (origins.some((item: string | null) => !item) || new Set(origins).size !== origins.length) {
       return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Use unique website origins only, such as https://example.com. Do not include paths." } }, { status: 400 });
+    }
+    if (origins.length === 2 && !isSameWebsiteOrigin(origins[0] as string, origins[1] as string)) {
+      return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "A workspace can connect only one website. The second address must be its www or non-www counterpart." } }, { status: 400 });
     }
     const db = getDb();
     const [existing] = await db.select({ widgetKey: workspace.widgetKey }).from(workspace).where(eq(workspace.id, workspaceId)).limit(1);
