@@ -13,47 +13,71 @@ test.describe("Website chat configuration", () => {
   test("requires a website origin before enabling the widget", async ({ page }) => {
     await page.route("**/api/widget/config?**", route => route.fulfill({ json: { widgetKey: null, allowedOrigins: [] } }));
     await page.goto("/dashboard/widget");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Add Citable to your website");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Your website chat");
     await expect(page.getByRole("button", { name: /enable website chat/i })).toBeDisabled();
   });
 
-  test("saves allowed origins, displays embed code, and rotates the widget key", async ({ page }) => {
+  test("validates and lists each website before saving the allowlist", async ({ page }) => {
     let key = "widget-key-initial";
-    const allowedOrigins = ["https://support.example.com"];
+    let savedOrigins: string[] = [];
     await page.route("**/api/widget/config?**", route => route.fulfill({ json: { widgetKey: null, allowedOrigins: [] } }));
     await page.route("**/api/widget/config", async route => {
-      if (route.request().method() === "GET") return route.fulfill({ json: { widgetKey: key, allowedOrigins } });
+      if (route.request().method() === "GET") return route.fulfill({ json: { widgetKey: key, allowedOrigins: savedOrigins } });
       const body = route.request().postDataJSON() as { allowedOrigins: string[]; rotate?: boolean };
+      savedOrigins = body.allowedOrigins;
       if (body.rotate) key = "widget-key-rotated";
-      return route.fulfill({ json: { widgetKey: key, allowedOrigins: body.allowedOrigins } });
+      return route.fulfill({ json: { widgetKey: key, allowedOrigins: savedOrigins } });
     });
     await page.goto("/dashboard/widget");
-    await page.getByRole("textbox", { name: "Allowed website origins" }).fill("https://support.example.com");
+    const input = page.getByRole("textbox", { name: "Website address" });
+    await input.fill("https://support.example.com/help");
+    await page.getByRole("button", { name: "Add website" }).click();
+    await expect(page.getByRole("alert")).toContainText("Do not include a page path");
+    await input.fill("https://support.example.com");
+    await page.getByRole("button", { name: "Add website" }).click();
+    await expect(page.getByText("https://support.example.com", { exact: true })).toBeVisible();
+    await input.fill("https://www.example.com");
+    await page.getByRole("button", { name: "Add website" }).click();
+    await expect(page.getByText("2 / 10 websites")).toBeVisible();
     await page.getByRole("button", { name: /enable website chat/i }).click();
     await expect(page.getByText(/data-key="widget-key-initial"/)).toBeVisible();
+    expect(savedOrigins).toEqual(["https://support.example.com", "https://www.example.com"]);
     page.once("dialog", dialog => dialog.accept());
     await page.getByRole("button", { name: /rotate widget key/i }).click();
     await expect(page.getByText(/data-key="widget-key-rotated"/)).toBeVisible();
     await expect(page.getByRole("status")).toContainText("Widget key rotated");
   });
-  test("lets workspace owners customize widget appearance", async ({ page }) => {
-    const appearance = { primaryColor: "#235a3b", panelColor: "#f5f7f4", textColor: "#18231c", headerTitle: "Prison Bites support", welcomeMessage: "How can we help?", launcherLabel: "Ask Prison Bites", headerImageUrl: "https://example.com/logo.png" };
+
+  test("caps the website list at ten and allows removing an origin", async ({ page }) => {
+    const origins = Array.from({ length: 10 }, (_, index) => `https://site${index + 1}.example.com`);
+    await page.route("**/api/widget/config?**", route => route.fulfill({ json: { widgetKey: null, allowedOrigins: origins } }));
+    await page.goto("/dashboard/widget");
+    await expect(page.getByText("10 / 10 websites")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Website address" })).toBeDisabled();
+    await page.getByRole("button", { name: "Remove https://site10.example.com" }).click();
+    await expect(page.getByText("9 / 10 websites")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Website address" })).toBeEnabled();
+  });
+
+  test("lets workspace owners choose launcher styles and customize widget appearance", async ({ page }) => {
+    const appearance = { primaryColor: "#235a3b", panelColor: "#f5f7f4", textColor: "#18231c", headerTitle: "Prison Bites support", welcomeMessage: "How can we help?", launcherLabel: "Ask Prison Bites", headerImageUrl: "https://example.com/logo.png", launcherStyle: "robot", launcherImageUrl: "" };
     await page.route("**/api/widget/config?**", route => route.fulfill({ json: { widgetKey: "widget-key-existing-123456789012", allowedOrigins: ["https://support.example.com"], appearance } }));
     await page.goto("/dashboard/widget");
-    await expect(page.getByRole("heading", { name: "Customize the chat appearance" })).toBeVisible();
-    await expect(page.getByLabel("Widget title")).toHaveValue("Prison Bites support");
-    await page.getByLabel("Widget title").fill("Customer care");
+    await expect(page.getByRole("heading", { name: "Design your chat widget" })).toBeVisible();
+    await expect(page.getByLabel("Chat title")).toHaveValue("Prison Bites support");
+    await page.getByRole("button", { name: /Text button/ }).click();
+    await page.getByLabel("Chat title").fill("Customer care");
     await expect(page.getByText("Customer care").last()).toBeVisible();
     let saved = false;
     await page.route("**/api/widget/config", async route => {
       if (route.request().method() === "POST") {
-        const body = route.request().postDataJSON() as { appearance: { headerTitle: string } };
-        saved = body.appearance.headerTitle === "Customer care";
+        const body = route.request().postDataJSON() as { appearance: { headerTitle: string; launcherStyle: string } };
+        saved = body.appearance.headerTitle === "Customer care" && body.appearance.launcherStyle === "text";
         return route.fulfill({ json: { widgetKey: "widget-key-existing-123456789012", allowedOrigins: ["https://support.example.com"], appearance: body.appearance } });
       }
       return route.continue();
     });
-    await page.getByRole("button", { name: "Save appearance" }).click();
+    await page.getByRole("button", { name: "Save widget design" }).click();
     await expect.poll(() => saved).toBe(true);
     await expect(page.getByRole("status")).toContainText("Widget settings saved");
   });
@@ -66,5 +90,4 @@ test.describe("Website chat configuration", () => {
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
     }
   });
-
 });
