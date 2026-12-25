@@ -11,6 +11,11 @@ import {
   sourceSection,
   processingJob,
   agentConfig,
+  connectedRepository,
+  apiProvider,
+  apiChange,
+  integrationReference,
+  impactFinding,
 } from "@/lib/db/schema";
 
 describe("db schema", () => {
@@ -123,5 +128,43 @@ describe("knowledge ingestion schema", () => {
     expect((agentConfig as any).instructions).toBeDefined();
     expect((agentConfig as any).tone).toBeDefined();
     expect((agentConfig as any).settings).toBeDefined();
+  });
+});
+
+
+describe("Integration Intelligence schema", () => {
+  it("exports repository, provider, change, reference and finding tables", () => {
+    expect(connectedRepository).toBeDefined();
+    expect(apiProvider).toBeDefined();
+    expect(apiChange).toBeDefined();
+    expect(integrationReference).toBeDefined();
+    expect(impactFinding).toBeDefined();
+  });
+
+  it("keeps repositories workspace-scoped and tracks analyzed revisions", () => {
+    expect((connectedRepository as any).workspaceId).toBeDefined();
+    expect((connectedRepository as any).repositoryFullName).toBeDefined();
+    expect((connectedRepository as any).lastAnalyzedSha).toBeDefined();
+    expect((connectedRepository as any).permissions).toBeDefined();
+  });
+
+  it("stores provider change provenance and structured before/after states", () => {
+    expect((apiProvider as any).slug).toBeDefined();
+    expect((apiProvider as any).documentationUrl).toBeDefined();
+    expect((apiChange as any).providerId).toBeDefined();
+    expect((apiChange as any).sourceUrl).toBeDefined();
+    expect((apiChange as any).beforeState).toBeDefined();
+    expect((apiChange as any).afterState).toBeDefined();
+  });
+
+  it("stores code locations and evidence-backed impact findings", () => {
+    expect((integrationReference as any).repositoryId).toBeDefined();
+    expect((integrationReference as any).filePath).toBeDefined();
+    expect((integrationReference as any).startLine).toBeDefined();
+    expect((integrationReference as any).commitSha).toBeDefined();
+    expect((impactFinding as any).changeId).toBeDefined();
+    expect((impactFinding as any).confidence).toBeDefined();
+    expect((impactFinding as any).affectedReferences).toBeDefined();
+    expect((impactFinding as any).evidence).toBeDefined();
   });
 });
