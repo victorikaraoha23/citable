@@ -12,6 +12,9 @@ const groups = [
     { label: "Overview", href: "/dashboard", icon: "◫" },
     { label: "Ask Citable", href: "/dashboard/chat", icon: "⌕" },
   ] },
+  { label: "INTEGRATION INTELLIGENCE", items: [
+    { label: "Repositories", href: "/dashboard/repositories", icon: "⌘" },
+  ] },
   { label: "KNOWLEDGE SYSTEM", items: [
     { label: "Source library", href: "/dashboard/sources", icon: "▤" },
     { label: "Knowledge gaps", href: "/dashboard/gaps", icon: "◌" },
