@@ -82,7 +82,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           </label>
           <label className="block text-[11px] font-semibold text-[#536258] dark:text-[#c0cbc2]">
             Password
-            <input className={inputClass} type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} required minLength={8} maxLength={128} />
+            <input className={inputClass} type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} required minLength={10} maxLength={128} />
           </label>
           {mode === "sign-in" && (
             <div className="text-right">
