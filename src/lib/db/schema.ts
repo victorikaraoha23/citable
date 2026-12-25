@@ -1,4 +1,4 @@
-import { customType, index, pgTable, uniqueIndex, uuid, text, timestamp, jsonb, integer, bigint } from "drizzle-orm/pg-core";
+import { customType, index, pgTable, uniqueIndex, uuid, text, timestamp, jsonb, integer, bigint, boolean } from "drizzle-orm/pg-core";
 
 // Keep the legacy JSON embedding column during the migration. New writes can
 // populate this typed pgvector column before retrieval is switched over.
@@ -154,4 +154,90 @@ export const agentConfig = pgTable("agent_config", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({
   workspaceUnique: uniqueIndex("agent_config_workspace_unique").on(table.workspaceId),
+}));
+
+
+// Integration Intelligence: GitHub repositories, provider documentation changes,
+// statically discovered API usage, and evidence-backed impact assessments.
+export const connectedRepository = pgTable("connected_repository", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspace.id, { onDelete: "cascade" }),
+  provider: text("provider").notNull().default("github"),
+  repositoryFullName: text("repository_full_name").notNull(),
+  installationId: text("installation_id"),
+  defaultBranch: text("default_branch").notNull().default("main"),
+  lastAnalyzedSha: text("last_analyzed_sha"),
+  status: text("status").notNull().default("connected"),
+  permissions: jsonb("permissions").$type<Record<string, string>>().notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  workspaceRepoUnique: uniqueIndex("connected_repository_workspace_repo_unique").on(table.workspaceId, table.repositoryFullName),
+  workspaceIndex: index("connected_repository_workspace_idx").on(table.workspaceId, table.createdAt),
+}));
+
+export const apiProvider = pgTable("api_provider", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  documentationUrl: text("documentation_url").notNull(),
+  changelogUrl: text("changelog_url"),
+  openApiUrl: text("openapi_url"),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const apiChange = pgTable("api_change", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  providerId: uuid("provider_id").notNull().references(() => apiProvider.id, { onDelete: "cascade" }),
+  externalId: text("external_id").notNull(),
+  title: text("title").notNull(),
+  summary: text("summary").notNull(),
+  changeType: text("change_type").notNull(),
+  sourceUrl: text("source_url").notNull(),
+  beforeState: jsonb("before_state").$type<Record<string, unknown>>(),
+  afterState: jsonb("after_state").$type<Record<string, unknown>>(),
+  detectedAt: timestamp("detected_at", { withTimezone: true }).defaultNow().notNull(),
+  effectiveAt: timestamp("effective_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  providerExternalUnique: uniqueIndex("api_change_provider_external_unique").on(table.providerId, table.externalId),
+  providerDetectedIndex: index("api_change_provider_detected_idx").on(table.providerId, table.detectedAt),
+}));
+
+export const integrationReference = pgTable("integration_reference", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  repositoryId: uuid("repository_id").notNull().references(() => connectedRepository.id, { onDelete: "cascade" }),
+  providerId: uuid("provider_id").notNull().references(() => apiProvider.id, { onDelete: "cascade" }),
+  referenceType: text("reference_type").notNull(),
+  identifier: text("identifier").notNull(),
+  filePath: text("file_path").notNull(),
+  startLine: integer("start_line").notNull(),
+  endLine: integer("end_line").notNull(),
+  symbol: text("symbol"),
+  commitSha: text("commit_sha").notNull(),
+  codeHash: text("code_hash").notNull(),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  repositoryProviderIndex: index("integration_reference_repo_provider_idx").on(table.repositoryId, table.providerId),
+  repositoryCommitIndex: index("integration_reference_repo_commit_idx").on(table.repositoryId, table.commitSha),
+}));
+
+export const impactFinding = pgTable("impact_finding", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  repositoryId: uuid("repository_id").notNull().references(() => connectedRepository.id, { onDelete: "cascade" }),
+  changeId: uuid("change_id").notNull().references(() => apiChange.id, { onDelete: "cascade" }),
+  severity: text("severity").notNull().default("unknown"),
+  confidence: integer("confidence").notNull().default(0),
+  status: text("status").notNull().default("open"),
+  summary: text("summary").notNull(),
+  affectedReferences: jsonb("affected_references").$type<Array<Record<string, unknown>>>().notNull().default([]),
+  evidence: jsonb("evidence").$type<Array<Record<string, unknown>>>().notNull().default([]),
+  recommendation: text("recommendation"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  repositoryStatusIndex: index("impact_finding_repo_status_idx").on(table.repositoryId, table.status, table.createdAt),
+  changeIndex: index("impact_finding_change_idx").on(table.changeId),
 }));
