@@ -2,7 +2,7 @@ import { getWorkOS } from "@workos-inc/authkit-nextjs";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-const schema = z.object({ token: z.string().min(1).max(2048), password: z.string().min(8).max(128) });
+const schema = z.object({ token: z.string().min(1).max(2048), password: z.string().min(10).max(128) });
 function sameOrigin(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin) return false;
