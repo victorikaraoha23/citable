@@ -64,7 +64,7 @@ export async function POST(req: Request): Promise<Response> {
 
     // Re-run the exact customer question against the newly approved knowledge.
     // This creates a fresh answer record and applies the normal retrieval/citation rules.
-    let reanswer = null;
+    let reanswer: Awaited<ReturnType<typeof askWorkspaceQuestion>> | null = null;
     try {
       const [originalQuestion] = await db.select({ text: question.text }).from(question).where(eq(question.id, row.questionId)).limit(1);
       if (originalQuestion) reanswer = await askWorkspaceQuestion(workspaceId, originalQuestion.text, "web", row.questionId);
