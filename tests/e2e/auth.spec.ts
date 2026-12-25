@@ -5,40 +5,51 @@ const protectedRoutes = ["/dashboard", "/dashboard/chat", "/dashboard/sources", 
 test.describe("WorkOS authentication boundaries", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("sign-in page renders Citable's branded experience", async ({ request }) => {
+  test("sign-in page renders Citable's first-party authentication form", async ({ request }) => {
     const response = await request.get("/sign-in");
     expect(response.status()).toBe(200);
     const html = await response.text();
     expect(html).toContain("WELCOME BACK");
     expect(html).toContain("Your knowledge,");
-    expect(html).toContain("/api/auth/sign-in");
+    expect(html).toContain("Email address");
+    expect(html).toContain("Password");
+    expect(html).toContain("Sign in");
+    expect(html).toContain("Company SSO");
+    expect(html).toContain("other sign-in options");
+    expect(html).not.toContain("Continue to sign in");
   });
 
-  test("sign-up page renders Citable's branded experience", async ({ request }) => {
+  test("sign-up page renders Citable's first-party registration form", async ({ request }) => {
     const response = await request.get("/sign-up");
     expect(response.status()).toBe(200);
     const html = await response.text();
     expect(html).toContain("GET STARTED");
     expect(html).toContain("Make every answer");
-    expect(html).toContain("/api/auth/sign-up");
+    expect(html).toContain("First name");
+    expect(html).toContain("Last name");
+    expect(html).toContain("Create account");
   });
 
-  test("sign-in action issues a WorkOS authorization redirect", async ({ request }) => {
-    const response = await request.get("/api/auth/sign-in", { maxRedirects: 0 });
-    expect(response.status()).toBe(307);
-    const location = response.headers().location;
-    expect(location).toMatch(/^https:\/\/api\.workos\.com\/user_management\/authorize\?/);
-    expect(new URL(location).searchParams.get("client_id")).toBeTruthy();
-    expect(new URL(location).searchParams.get("screen_hint")).toBe("sign-in");
+  test("password recovery page is available without authentication", async ({ request }) => {
+    const response = await request.get("/forgot-password");
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toContain("ACCOUNT RECOVERY");
+    expect(html).toContain("Send reset instructions");
   });
 
-  test("sign-up action issues a WorkOS registration redirect", async ({ request }) => {
-    const response = await request.get("/api/auth/sign-up", { maxRedirects: 0 });
-    expect(response.status()).toBe(307);
-    const location = response.headers().location;
-    expect(location).toMatch(/^https:\/\/api\.workos\.com\/user_management\/authorize\?/);
-    expect(new URL(location).searchParams.get("client_id")).toBeTruthy();
-    expect(new URL(location).searchParams.get("screen_hint")).toBe("sign-up");
+  test("credential endpoints reject GET requests while the explicit SSO entry redirects to WorkOS", async ({ request }) => {
+    expect((await request.get("/api/auth/sign-in", { maxRedirects: 0 })).status()).toBe(405);
+    expect((await request.get("/api/auth/sign-up", { maxRedirects: 0 })).status()).toBe(405);
+    const sso = await request.get("/api/auth/sso", { maxRedirects: 0 });
+    expect(sso.status()).toBe(307);
+    expect(sso.headers().location).toMatch(/^https:\/\/api\.workos\.com\/user_management\/authorize\?/);
+  });
+
+  test("authentication endpoints reject cross-origin requests", async ({ request }) => {
+    const body = { email: "person@example.com", password: "not-a-real-password", firstName: "Test", lastName: "User" };
+    expect((await request.post("/api/auth/sign-in", { headers: { origin: "https://attacker.example" }, data: body })).status()).toBe(403);
+    expect((await request.post("/api/auth/sign-up", { headers: { origin: "https://attacker.example" }, data: body })).status()).toBe(403);
   });
 
   for (const route of protectedRoutes) {

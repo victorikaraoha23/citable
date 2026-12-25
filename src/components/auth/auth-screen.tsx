@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
+import { AuthForm } from "@/components/auth/auth-form";
 
 type AuthScreenProps = {
   mode: "sign-in" | "sign-up";
@@ -13,24 +14,18 @@ const copy = {
     title: "Your knowledge,",
     accent: "within reach.",
     description: "Sign in to continue building a support experience grounded in what your team knows.",
-    action: "Continue to sign in",
     switchText: "New to Citable?",
     switchLabel: "Create an account",
     switchHref: "/sign-up",
-    endpoint: "/api/auth/sign-in",
-    note: "Secure sign-in powered by WorkOS",
   },
   "sign-up": {
     eyebrow: "GET STARTED",
     title: "Make every answer",
     accent: "count.",
     description: "Create your Citable account and turn scattered company knowledge into answers your team can trust.",
-    action: "Create your account",
     switchText: "Already have an account?",
     switchLabel: "Sign in",
     switchHref: "/sign-in",
-    endpoint: "/api/auth/sign-up",
-    note: "Free to get started · No credit card required",
   },
 } as const;
 
@@ -85,18 +80,19 @@ export function AuthScreen({ mode }: AuthScreenProps) {
             </h2>
             <p className="mt-3 text-[13px] leading-6 text-[#718077] dark:text-[#aab6ad]">{content.description}</p>
 
-            <Link href={content.endpoint} className="mt-8 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#173c2c] px-5 text-[13px] font-semibold text-white shadow-[0_5px_14px_rgba(23,60,44,.16)] transition hover:-translate-y-0.5 hover:bg-[#24543b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6f9c7b] focus-visible:ring-offset-2">
-              {content.action} <span aria-hidden="true">↗</span>
-            </Link>
-            <div className="my-6 flex items-center gap-3">
-              <span className="h-px flex-1 bg-[#e8ede8] dark:bg-white/10" />
-              <span className="text-[9px] font-medium uppercase tracking-[.13em] text-[#9aa49d]">secure authentication</span>
-              <span className="h-px flex-1 bg-[#e8ede8] dark:bg-white/10" />
-            </div>
-            <div className="flex items-start gap-2 rounded-xl bg-[#f5f8f4] px-3.5 py-3 dark:bg-white/[.04]">
-              <span className="mt-0.5 text-[12px] text-[#39734e]">✓</span>
-              <p className="text-[10px] leading-5 text-[#718077] dark:text-[#aab6ad]">{content.note}. Your credentials are handled securely by WorkOS.</p>
-            </div>
+            <AuthForm mode={mode} />
+            {mode === "sign-in" && (
+              <>
+                <div className="my-5 flex items-center gap-3">
+                  <span className="h-px flex-1 bg-[#e8ede8] dark:bg-white/10" />
+                  <span className="text-[9px] font-medium uppercase tracking-[.13em] text-[#9aa49d]">or</span>
+                  <span className="h-px flex-1 bg-[#e8ede8] dark:bg-white/10" />
+                </div>
+                <Link href="/api/auth/sso" className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-[#dfe7df] bg-white px-5 text-[13px] font-semibold text-[#294a36] transition hover:bg-[#f5f8f4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6f9c7b] focus-visible:ring-offset-2 dark:border-white/10 dark:bg-white/[.04] dark:text-[#d8e9dc] dark:hover:bg-white/[.08]">
+                  Company SSO & other sign-in options
+                </Link>
+              </>
+            )}
             <p className="mt-7 text-center text-[12px] text-[#77837a] dark:text-[#aab6ad]">
               {content.switchText}{" "}
               <Link href={content.switchHref} className="font-semibold text-[#286541] underline-offset-4 hover:underline dark:text-[#bfe4cb]">{content.switchLabel}</Link>
