@@ -94,3 +94,20 @@
   .nav-item-active { @apply bg-[#eaf2ec] text-[#173c2c] dark:bg-[#1d3528] dark:text-[#d9f0df]; box-shadow: inset 3px 0 0 #3d8158; }
   .nav-item-idle { @apply text-[#68756c] hover:bg-[#f0f3ef] hover:text-[#173c2c] dark:text-[#aab6ad] dark:hover:bg-white/[.06] dark:hover:text-white; }
 }
+
+
+/* Keep dashboard surfaces stable as browser zoom changes the effective viewport width. */
+@media (max-width: 768px) {
+  .page-header { align-items: stretch; }
+  .page-header > * { min-width: 0; max-width: 100%; }
+  .page-title { font-size: clamp(1.75rem, 6vw, 2.4rem); overflow-wrap: anywhere; }
+  .page-subtitle { overflow-wrap: anywhere; }
+  .surface { min-width: 0; max-width: 100%; }
+  pre, table { max-width: 100%; }
+}
+@media (hover: none) {
+  .action-link:hover, .secondary-link:hover { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
