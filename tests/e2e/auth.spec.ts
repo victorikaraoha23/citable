@@ -28,6 +28,14 @@ test.describe("WorkOS authentication boundaries", () => {
     expect(html).toContain("Create account");
   });
 
+  test("password recovery page is available without authentication", async ({ request }) => {
+    const response = await request.get("/forgot-password");
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toContain("ACCOUNT RECOVERY");
+    expect(html).toContain("Send reset instructions");
+  });
+
   test("authentication endpoints reject GET requests instead of redirecting to hosted WorkOS UI", async ({ request }) => {
     expect((await request.get("/api/auth/sign-in", { maxRedirects: 0 })).status()).toBe(405);
     expect((await request.get("/api/auth/sign-up", { maxRedirects: 0 })).status()).toBe(405);
