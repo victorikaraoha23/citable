@@ -1,6 +1,6 @@
 # WorkOS AuthKit setup for Citable
 
-Citable uses WorkOS AuthKit hosted authentication with the official Next.js App Router SDK.
+Citable uses WorkOS User Management through a first-party authentication UI. The official Next.js SDK still manages encrypted WorkOS sessions; credential registration, password sign-in, and email verification are handled by server-side WorkOS API calls.
 
 ## Environment variables
 
@@ -11,7 +11,7 @@ Set these in local development and every Vercel environment (Production, Preview
 - `NEXT_PUBLIC_WORKOS_REDIRECT_URI`: exact callback URL, e.g. `http://localhost:3000/callback` locally and `https://citable-eosin.vercel.app/callback` in production.
 - `NEXT_PUBLIC_APP_URL`: canonical app origin, e.g. `https://citable-eosin.vercel.app`.
 - `WORKOS_SIGN_OUT_REDIRECT_URI`: registered sign-out URI, e.g. `https://citable-eosin.vercel.app/`.
-- `WORKOS_API_KEY`: optional for AuthKit's keyless PKCE public-client mode; add the environment API key if WorkOS management API operations are later needed.
+- `WORKOS_API_KEY`: required server-side WorkOS API key. Custom sign-in and sign-up call the WorkOS User Management API directly; do not expose this key to the browser.
 
 ## WorkOS Dashboard
 
@@ -23,7 +23,7 @@ In the AuthKit application Redirects configuration, register:
 
 Add the production equivalents using `https://citable-eosin.vercel.app`. Add the Vercel preview callback and sign-out URLs only if preview deployments are intended to authenticate; prefer a stable preview domain rather than broad wildcard redirect patterns.
 
-Enable self-service sign-up and email verification in the AuthKit authentication settings. Configure password reset in the hosted AuthKit flow. Keep the WorkOS cookie password identical across deployments that share a domain only when session sharing is intentionally required; otherwise use separate secrets.
+Enable Email + Password and email verification in the WorkOS User Management settings. Citable's sign-up flow creates the account, sends a verification code, verifies it, then establishes the encrypted WorkOS session. The app now renders the credential forms itself; the hosted AuthKit sign-in and sign-up screens are no longer used for the normal user journey. Password reset must be configured separately before advertising the forgot-password flow. Keep the WorkOS cookie password identical across deployments that share a domain only when session sharing is intentionally required; otherwise use separate secrets.
 
 ## Existing workspace migration
 
