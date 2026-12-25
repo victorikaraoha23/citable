@@ -14,6 +14,7 @@ test.describe("WorkOS authentication boundaries", () => {
     expect(html).toContain("Email address");
     expect(html).toContain("Password");
     expect(html).toContain("Sign in");
+    expect(html).toContain("Continue with company SSO");
     expect(html).not.toContain("Continue to sign in");
   });
 
@@ -36,9 +37,12 @@ test.describe("WorkOS authentication boundaries", () => {
     expect(html).toContain("Send reset instructions");
   });
 
-  test("authentication endpoints reject GET requests instead of redirecting to hosted WorkOS UI", async ({ request }) => {
+  test("credential endpoints reject GET requests while the explicit SSO entry redirects to WorkOS", async ({ request }) => {
     expect((await request.get("/api/auth/sign-in", { maxRedirects: 0 })).status()).toBe(405);
     expect((await request.get("/api/auth/sign-up", { maxRedirects: 0 })).status()).toBe(405);
+    const sso = await request.get("/api/auth/sso", { maxRedirects: 0 });
+    expect(sso.status()).toBe(307);
+    expect(sso.headers().location).toMatch(/^https:\/\/api\.workos\.com\/user_management\/authorize\?/);
   });
 
   test("authentication endpoints reject cross-origin requests", async ({ request }) => {
